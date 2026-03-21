@@ -4,45 +4,29 @@ using UnityEngine.UI;
 using UnityEditor;
 using TMPro;
 
-/// <summary>
-/// Editor tool: builds MainMenuScreen.prefab and LevelSelectScreen.prefab
-/// into Assets/Prefabs/UI/.
-///
-/// Run via menu:
-///   DOD / UI / Build MainMenuScreen Prefab
-///   DOD / UI / Build LevelSelectScreen Prefab
-///   DOD / UI / Build All Menu Prefabs
-///
-/// BEFORE RUNNING:
-///   1. Convert SVGs to PNGs (see README) and place in Assets/Sprites/UI/MainMenu/
-///   2. Ensure TextMeshPro is imported (Window > TextMeshPro > Import TMP Essential Resources)
-///   3. GUIRef.cs must be in the project (included in this package)
-/// </summary>
 public static class MainMenuScreenBuilder
 {
     const string PREFAB_DIR  = "Assets/Resources/UI/";
     const string SPRITE_PATH = "Assets/Sprites/UI/MainMenu/";
 
     // ── Colors ────────────────────────────────────────────────────────────────
-    static readonly Color COL_BG           = new Color(0.102f, 0.102f, 0.180f, 1f); // #1A1A2E
-    static readonly Color COL_PANEL        = new Color(0.145f, 0.145f, 0.251f, 1f); // #252540
-    static readonly Color COL_PANEL_BORDER = new Color(0.227f, 0.227f, 0.361f, 1f); // #3A3A5C
-    static readonly Color COL_AD_BG        = new Color(0.165f, 0.165f, 0.314f, 1f); // #2A2A50
-    static readonly Color COL_NAV_BG       = new Color(0.102f, 0.102f, 0.180f, 1f); // #1A1A2E
-    static readonly Color COL_TEXT_PRIMARY = new Color(0.933f, 0.933f, 0.973f, 1f); // #EEEEF8
-    static readonly Color COL_TEXT_MUTED   = new Color(0.608f, 0.608f, 0.769f, 1f); // #9B9BC4
-    static readonly Color COL_GOLD         = new Color(0.961f, 0.784f, 0.259f, 1f); // #F5C842
-    static readonly Color COL_PURPLE       = new Color(0.482f, 0.361f, 0.961f, 1f); // #7B5CF5
+    static readonly Color COL_BG           = new Color(0.102f, 0.102f, 0.180f, 1f);
+    static readonly Color COL_PANEL        = new Color(0.145f, 0.145f, 0.251f, 1f);
+    static readonly Color COL_PANEL_BORDER = new Color(0.227f, 0.227f, 0.361f, 1f);
+    static readonly Color COL_AD_BG        = new Color(0.165f, 0.165f, 0.314f, 1f);
+    static readonly Color COL_TEXT_PRIMARY = new Color(0.933f, 0.933f, 0.973f, 1f);
+    static readonly Color COL_TEXT_MUTED   = new Color(0.608f, 0.608f, 0.769f, 1f);
+    static readonly Color COL_GOLD         = new Color(0.961f, 0.784f, 0.259f, 1f);
+    static readonly Color COL_PURPLE       = new Color(0.482f, 0.361f, 0.961f, 1f);
     static readonly Color COL_TRANSPARENT  = new Color(0f, 0f, 0f, 0f);
     static readonly Color COL_DIVIDER      = new Color(0.145f, 0.145f, 0.251f, 1f);
-
-    // ── Menu items ────────────────────────────────────────────────────────────
 
     [MenuItem("DOD/UI/Build All Menu Prefabs")]
     public static void BuildAll()
     {
         BuildMainMenu();
         BuildLevelSelect();
+        LevelCompleteScreenBuilder.Build();
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -56,45 +40,56 @@ public static class MainMenuScreenBuilder
         GameObject root = new GameObject("MainMenuScreen");
         setupCanvas(root);
 
-        // Background
-        GameObject bg = createFullStretchImage(root, "Background", COL_BG);
+        createFullStretchImage(root, "Background", COL_BG);
 
-        // Scrollable content container
-        GameObject container = createVerticalContainer(root, "Container",
-            new RectOffset(20, 20, 18, 28), 14f);
+        // Scrollable content container (centered, fixed width)
+        GameObject container = new GameObject("Container");
+        container.transform.SetParent(root.transform, false);
+        RectTransform containerRT = container.AddComponent<RectTransform>();
+        containerRT.anchorMin = new Vector2(0.5f, 0f);
+        containerRT.anchorMax = new Vector2(0.5f, 1f);
+        containerRT.sizeDelta = new Vector2(900f, 0f);
+        containerRT.anchoredPosition = Vector2.zero;
 
-        // ── Top bar ───────────────────────────────────────────────────────────
-        GameObject topBar = createHorizontalContainer(container, "TopBar", 0f, 52f);
+        VerticalLayoutGroup vlg = container.AddComponent<VerticalLayoutGroup>();
+        vlg.childAlignment       = TextAnchor.UpperCenter;
+        vlg.spacing              = 36f;
+        vlg.padding              = new RectOffset(55, 55, 50, 78);
+        vlg.childControlWidth    = true;
+        vlg.childControlHeight   = false;
+        vlg.childForceExpandWidth  = true;
+        vlg.childForceExpandHeight = false;
+
+        // ── Top bar ─────────────────────────────────────────────────────────
+        GameObject topBar = createHorizontalContainer(container, "TopBar", 0f, 140f);
         topBar.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
 
         // Gold pill
-        GameObject goldPill = createRoundedPanel(topBar, "GoldPill", COL_PANEL, 36f, 80f);
-        goldPill.AddComponent<HorizontalLayoutGroup>().padding = new RectOffset(8, 12, 0, 0);
-        goldPill.GetComponent<HorizontalLayoutGroup>().spacing = 5f;
-        goldPill.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
-        goldPill.GetComponent<HorizontalLayoutGroup>().childControlWidth  = false;
-        goldPill.GetComponent<HorizontalLayoutGroup>().childControlHeight = false;
-        goldPill.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth  = false;
-        goldPill.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
+        GameObject goldPill = createRoundedPanel(topBar, "GoldPill", COL_PANEL, 100f, 220f);
+        HorizontalLayoutGroup gpHLG = goldPill.AddComponent<HorizontalLayoutGroup>();
+        gpHLG.padding = new RectOffset(22, 33, 0, 0);
+        gpHLG.spacing = 14f;
+        gpHLG.childAlignment       = TextAnchor.MiddleLeft;
+        gpHLG.childControlWidth    = false;
+        gpHLG.childControlHeight   = false;
+        gpHLG.childForceExpandWidth  = false;
+        gpHLG.childForceExpandHeight = false;
         goldPill.GetComponent<LayoutElement>().flexibleWidth = 0f;
 
-        createImageSlot(goldPill, "GoldCoinIcon", 22f, 22f, "icon_gold_coin");
-        TMP_Text goldText = createText(goldPill, "Gold", "340", 14f, FontStyles.Bold, COL_GOLD, 36f);
+        createImageSlot(goldPill, "GoldCoinIcon", 60f, 60f, "icon_gold_coin");
+        TMP_Text goldText = createText(goldPill, "Gold", "340", 40f, FontStyles.Bold, COL_GOLD, 100f);
 
-        // Spacer pushes settings to right
         createFlexSpacer(topBar);
 
-        // Settings button
-        GameObject settingsBtn = createSquareButton(topBar, "Settings", 36f, COL_PANEL, "icon_settings");
+        GameObject settingsBtn = createSquareButton(topBar, "Settings", 100f, COL_PANEL, "icon_settings");
 
-        addSpacer(container, 8f);
+        addSpacer(container, 22f);
 
-        // ── Hero ─────────────────────────────────────────────────────────────
-        GameObject hero = createVerticalContainer(container, "Hero", new RectOffset(0, 0, 0, 0), 4f);
+        // ── Hero ────────────────────────────────────────────────────────────
+        GameObject hero = createVerticalContainer(container, "Hero", new RectOffset(0, 0, 0, 0), 12f);
         hero.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
 
-        // Dot row
-        GameObject dotRow = createHorizontalContainer(hero, "DotRow", 6f, 20f);
+        GameObject dotRow = createHorizontalContainer(hero, "DotRow", 17f, 56f);
         dotRow.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
         string[] dotColors = { "#E05585", "#F5C842", "#4FA3E0", "#3DBF8A", "#D45A30", "#9B6BDE" };
         foreach (string hex in dotColors)
@@ -104,119 +99,112 @@ public static class MainMenuScreenBuilder
             Image img = dot.AddComponent<Image>();
             ColorUtility.TryParseHtmlString(hex, out Color c);
             img.color = c;
-            RectTransform rt = dot.GetComponent<RectTransform>();
-            rt.sizeDelta = new Vector2(12f, 12f);
-            // Make it a circle sprite — assign via sprite if available, else use default
+            dot.GetComponent<RectTransform>().sizeDelta = new Vector2(33f, 33f);
             LayoutElement le = dot.AddComponent<LayoutElement>();
-            le.preferredWidth  = 12f;
-            le.preferredHeight = 12f;
-            le.minWidth  = 12f;
-            le.minHeight = 12f;
+            le.preferredWidth = 33f; le.preferredHeight = 33f;
+            le.minWidth = 33f; le.minHeight = 33f;
         }
 
-        createText(hero, "GameTitle",    "Dot Drop",       28f, FontStyles.Bold,   COL_TEXT_PRIMARY, 40f);
-        createText(hero, "GameSubtitle", "Sort · Clear · Win", 12f, FontStyles.Normal, COL_TEXT_MUTED, 20f);
+        createText(hero, "GameTitle",    "Dots Collector",      78f, FontStyles.Bold,   COL_TEXT_PRIMARY, 110f);
+        createText(hero, "GameSubtitle", "Sort · Clear · Win",  33f, FontStyles.Normal, COL_TEXT_MUTED,   56f);
 
-        addSpacer(container, 8f);
+        addSpacer(container, 22f);
 
-        // ── Level badge ───────────────────────────────────────────────────────
-        GameObject levelBadge = createRoundedPanel(container, "LevelBadge", COL_PANEL, 80f, 0f);
+        // ── Level badge ─────────────────────────────────────────────────────
+        GameObject levelBadge = createRoundedPanel(container, "LevelBadge", COL_PANEL, 220f, 0f);
         HorizontalLayoutGroup badgeHLG = levelBadge.AddComponent<HorizontalLayoutGroup>();
-        badgeHLG.padding = new RectOffset(16, 16, 12, 12);
-        badgeHLG.spacing = 14f;
-        badgeHLG.childAlignment = TextAnchor.MiddleLeft;
-        badgeHLG.childControlWidth  = false;
-        badgeHLG.childControlHeight = true;
-        badgeHLG.childForceExpandWidth  = false;
+        badgeHLG.padding               = new RectOffset(44, 44, 33, 33);
+        badgeHLG.spacing               = 39f;
+        badgeHLG.childAlignment        = TextAnchor.MiddleLeft;
+        badgeHLG.childControlWidth     = true;
+        badgeHLG.childControlHeight    = true;
+        badgeHLG.childForceExpandWidth = false;
         badgeHLG.childForceExpandHeight = false;
 
         // Left: level number stack
         GameObject levelNumStack = createVerticalContainer(levelBadge, "LevelNumStack",
-            new RectOffset(0, 0, 0, 0), 2f);
-        levelNumStack.GetComponent<LayoutElement>().minWidth = 44f;
+            new RectOffset(0, 0, 0, 0), 6f);
+        levelNumStack.GetComponent<LayoutElement>().minWidth = 200f;
+        levelNumStack.GetComponent<LayoutElement>().preferredWidth = 200f;
         levelNumStack.GetComponent<LayoutElement>().flexibleWidth = 0f;
-        createText(levelNumStack, "CurrentLevelLabel", "Current level", 11f, FontStyles.Normal, COL_TEXT_MUTED, 16f);
-        createText(levelNumStack, "CurrentLevel",      "12",            18f, FontStyles.Bold,   COL_TEXT_PRIMARY, 26f);
+        createText(levelNumStack, "CurrentLevelLabel", "Current level", 30f, FontStyles.Normal, COL_TEXT_MUTED, 44f);
+        createText(levelNumStack, "CurrentLevel",      "1",             50f, FontStyles.Bold,   COL_TEXT_PRIMARY, 72f);
 
         // Middle: progress bar + percent
         GameObject progressStack = createVerticalContainer(levelBadge, "ProgressStack",
-            new RectOffset(0, 0, 0, 0), 4f);
+            new RectOffset(0, 0, 0, 0), 12f);
         progressStack.GetComponent<LayoutElement>().flexibleWidth = 1f;
 
-        GameObject progressHeader = createHorizontalContainer(progressStack, "ProgressHeader", 0f, 16f);
+        GameObject progressHeader = createHorizontalContainer(progressStack, "ProgressHeader", 0f, 44f);
         progressHeader.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
-        createText(progressHeader, "ProgressLabel", "Progress", 10f, FontStyles.Normal, COL_TEXT_MUTED, 16f);
+        createText(progressHeader, "ProgressLabel",   "Progress", 28f, FontStyles.Normal, COL_TEXT_MUTED, 44f);
         createFlexSpacer(progressHeader);
-        createText(progressHeader, "ProgressPercent", "62%", 10f, FontStyles.Normal, COL_TEXT_MUTED, 16f);
+        createText(progressHeader, "ProgressPercent", "0%",       28f, FontStyles.Normal, COL_TEXT_MUTED, 44f);
 
         GameObject trackGO = new GameObject("ProgressTrack");
         trackGO.transform.SetParent(progressStack.transform, false);
-        Image trackImg = trackGO.AddComponent<Image>();
-        trackImg.color = COL_PANEL_BORDER;
-        trackGO.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 6f);
-        trackGO.AddComponent<LayoutElement>().preferredHeight = 6f;
+        trackGO.AddComponent<Image>().color = COL_PANEL_BORDER;
+        trackGO.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 17f);
+        trackGO.AddComponent<LayoutElement>().preferredHeight = 17f;
 
         GameObject fillGO = new GameObject("ProgressFill");
         fillGO.transform.SetParent(trackGO.transform, false);
         Image fillImg = fillGO.AddComponent<Image>();
-        fillImg.color    = COL_PURPLE;
-        fillImg.type     = Image.Type.Filled;
+        fillImg.color      = COL_PURPLE;
+        fillImg.type       = Image.Type.Filled;
         fillImg.fillMethod = Image.FillMethod.Horizontal;
-        fillImg.fillAmount = 0.62f;
-        RectTransform fillRT = fillGO.GetComponent<RectTransform>();
-        fillRT.anchorMin = Vector2.zero;
-        fillRT.anchorMax = Vector2.one;
-        fillRT.offsetMin = Vector2.zero;
-        fillRT.offsetMax = Vector2.zero;
+        fillImg.fillAmount = 0f;
+        stretchFull(fillGO);
 
         // Right: mini stars
-        GameObject starsGO = createHorizontalContainer(levelBadge, "LevelStars", 3f, 14f);
-        starsGO.GetComponent<LayoutElement>().minWidth = 44f;
+        GameObject starsGO = createHorizontalContainer(levelBadge, "LevelStars", 8f, 39f);
+        starsGO.GetComponent<LayoutElement>().minWidth = 130f;
+        starsGO.GetComponent<LayoutElement>().preferredWidth = 130f;
         starsGO.GetComponent<LayoutElement>().flexibleWidth = 0f;
-        Image star0 = createImageSlot(starsGO, "LevelStar0", 12f, 12f, "star_filled");
-        Image star1 = createImageSlot(starsGO, "LevelStar1", 12f, 12f, "star_filled");
-        Image star2 = createImageSlot(starsGO, "LevelStar2", 12f, 12f, "star_empty");
+        Image star0 = createImageSlot(starsGO, "LevelStar0", 33f, 33f, "star_empty");
+        Image star1 = createImageSlot(starsGO, "LevelStar1", 33f, 33f, "star_empty");
+        Image star2 = createImageSlot(starsGO, "LevelStar2", 33f, 33f, "star_empty");
 
-        // ── Powerup shelf ─────────────────────────────────────────────────────
-        addSpacer(container, 4f);
-        GameObject puShelf = createHorizontalContainer(container, "PowerupShelf", 8f, 80f);
+        // ── Powerup shelf ───────────────────────────────────────────────────
+        addSpacer(container, 11f);
+        GameObject puShelf = createHorizontalContainer(container, "PowerupShelf", 22f, 220f);
         puShelf.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
         puShelf.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
 
-        (GameObject bumperChip,   TMP_Text bumperCount)   = createPowerupChip(puShelf, "Bumper",   "powerup_bumper",   "×3", "Bumper");
-        (GameObject wildcardChip, TMP_Text wildcardCount) = createPowerupChip(puShelf, "Wildcard", "powerup_wildcard", "×1", "Wildcard");
-        (GameObject bombChip,     TMP_Text bombCount)     = createPowerupChip(puShelf, "Bomb",     "powerup_bomb",     "×2", "Bomb");
+        (GameObject bumperChip,   TMP_Text bumperCount)   = createPowerupChip(puShelf, "Bumper",   "powerup_bumper",   "×0", "Bumper");
+        (GameObject wildcardChip, TMP_Text wildcardCount) = createPowerupChip(puShelf, "Wildcard", "powerup_wildcard", "×0", "Wildcard");
+        (GameObject bombChip,     TMP_Text bombCount)     = createPowerupChip(puShelf, "Bomb",     "powerup_bomb",     "×0", "Bomb");
         (GameObject shopChip,     TMP_Text _shopText)     = createPowerupChip(puShelf, "ShopChip", "icon_shop",        "Shop", "Get more",
             COL_AD_BG, COL_PURPLE);
         Button shopButton = shopChip.AddComponent<Button>();
 
-        // ── Buttons ───────────────────────────────────────────────────────────
-        addSpacer(container, 4f);
-        Button playButton     = createWideButton(container, "Play",     "Play",              COL_PURPLE,      COL_TEXT_PRIMARY, 56f);
-        Button continueButton = createWideButton(container, "Continue", "Continue level 12", COL_PANEL,       COL_TEXT_PRIMARY, 48f, true);
+        // ── Buttons ─────────────────────────────────────────────────────────
+        addSpacer(container, 11f);
+        Button playButton     = createWideButton(container, "Play",     "Play",              COL_PURPLE, COL_TEXT_PRIMARY, 155f);
+        Button continueButton = createWideButton(container, "Continue", "Continue level 1",  COL_PANEL,  COL_TEXT_PRIMARY, 133f, true);
 
-        // ── Bottom nav ────────────────────────────────────────────────────────
-        addSpacer(container, 8f);
+        // ── Bottom nav ──────────────────────────────────────────────────────
+        addSpacer(container, 22f);
         GameObject navDivider = new GameObject("NavDivider");
         navDivider.transform.SetParent(container.transform, false);
         navDivider.AddComponent<Image>().color = COL_DIVIDER;
-        navDivider.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 1f);
-        navDivider.AddComponent<LayoutElement>().preferredHeight = 1f;
-        addSpacer(container, 8f);
+        navDivider.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 3f);
+        navDivider.AddComponent<LayoutElement>().preferredHeight = 3f;
+        addSpacer(container, 22f);
 
-        GameObject navRow = createHorizontalContainer(container, "BottomNav", 0f, 56f);
+        GameObject navRow = createHorizontalContainer(container, "BottomNav", 0f, 155f);
         navRow.GetComponent<HorizontalLayoutGroup>().childAlignment       = TextAnchor.MiddleCenter;
         navRow.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
 
-        Button navHome        = createNavItem(navRow, "NavHome",        "icon_nav_home",        "Home",         true);
-        Button navLevels      = createNavItem(navRow, "NavLevels",      "icon_nav_levels",      "Levels",       false);
-        Button navLeaderboard = createNavItem(navRow, "NavLeaderboard", "icon_nav_leaderboard", "Leaderboard",  false);
-        Button navProfile     = createNavItem(navRow, "NavProfile",     "icon_nav_profile",     "Profile",      false);
+        Button navHome        = createNavItem(navRow, "NavHome",        "icon_nav_home",        "Home",        true);
+        Button navLevels      = createNavItem(navRow, "NavLevels",      "icon_nav_levels",      "Levels",      false);
+        Button navLeaderboard = createNavItem(navRow, "NavLeaderboard", "icon_nav_leaderboard", "Leaderboard", false);
+        Button navProfile     = createNavItem(navRow, "NavProfile",     "icon_nav_profile",     "Profile",     false);
 
-        // ── GUIRef ────────────────────────────────────────────────────────────
+        // ── GUIRef ──────────────────────────────────────────────────────────
         GUIRef guiRef = root.AddComponent<GUIRef>();
         guiRef.EditorAddText("Gold",            goldText);
-        guiRef.EditorAddText("CurrentLevel",    levelBadge.GetComponentsInChildren<TMP_Text>()[1]);
+        guiRef.EditorAddText("CurrentLevel",    levelNumStack.GetComponentsInChildren<TMP_Text>()[1]);
         guiRef.EditorAddText("ProgressPercent", progressHeader.GetComponentsInChildren<TMP_Text>()[1]);
         guiRef.EditorAddText("ContinueLevel",   continueButton.GetComponentInChildren<TMP_Text>());
         guiRef.EditorAddText("BumperCount",     bumperCount);
@@ -236,7 +224,6 @@ public static class MainMenuScreenBuilder
         guiRef.EditorAddButton("NavProfile",     navProfile);
 
         root.AddComponent<MainMenuScreen>();
-
         savePrefab(root, "MainMenuScreen");
     }
 
@@ -248,8 +235,8 @@ public static class MainMenuScreenBuilder
     {
         ensureFolders();
 
-        const int MAX_LEVELS  = 30;
-        const int COLS        = 4;
+        const int MAX_LEVELS = 30;
+        const int COLS       = 5;
 
         GameObject root = new GameObject("LevelSelectScreen");
         setupCanvas(root);
@@ -257,113 +244,107 @@ public static class MainMenuScreenBuilder
         createFullStretchImage(root, "Background", COL_BG);
 
         GameObject container = createVerticalContainer(root, "Container",
-            new RectOffset(20, 20, 18, 20), 12f);
+            new RectOffset(55, 55, 50, 56), 33f);
+        stretchFull(container);
 
-        // ── Top bar ───────────────────────────────────────────────────────────
-        GameObject topBar = createHorizontalContainer(container, "TopBar", 0f, 44f);
+        // ── Top bar ─────────────────────────────────────────────────────────
+        GameObject topBar = createHorizontalContainer(container, "TopBar", 0f, 122f);
         topBar.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
-        createText(topBar, "ScreenTitle", "Levels", 16f, FontStyles.Bold, COL_TEXT_PRIMARY, 44f);
+        createText(topBar, "ScreenTitle", "Levels", 44f, FontStyles.Bold, COL_TEXT_PRIMARY, 122f);
         createFlexSpacer(topBar);
-        GameObject goldPill = createRoundedPanel(topBar, "GoldPill", COL_PANEL, 36f, 80f);
+        GameObject goldPill = createRoundedPanel(topBar, "GoldPill", COL_PANEL, 100f, 220f);
         goldPill.GetComponent<LayoutElement>().flexibleWidth = 0f;
         HorizontalLayoutGroup gpHLG = goldPill.AddComponent<HorizontalLayoutGroup>();
-        gpHLG.padding   = new RectOffset(8, 12, 0, 0);
-        gpHLG.spacing   = 5f;
-        gpHLG.childAlignment = TextAnchor.MiddleLeft;
-        gpHLG.childControlWidth  = false;
-        gpHLG.childControlHeight = false;
+        gpHLG.padding   = new RectOffset(22, 33, 0, 0);
+        gpHLG.spacing   = 14f;
+        gpHLG.childAlignment       = TextAnchor.MiddleLeft;
+        gpHLG.childControlWidth    = false;
+        gpHLG.childControlHeight   = false;
         gpHLG.childForceExpandWidth  = false;
         gpHLG.childForceExpandHeight = false;
-        createImageSlot(goldPill, "GoldCoinIconLS", 22f, 22f, "icon_gold_coin");
-        TMP_Text goldTextLS = createText(goldPill, "Gold", "340", 14f, FontStyles.Bold, COL_GOLD, 36f);
+        createImageSlot(goldPill, "GoldCoinIconLS", 60f, 60f, "icon_gold_coin");
+        TMP_Text goldTextLS = createText(goldPill, "Gold", "0", 40f, FontStyles.Bold, COL_GOLD, 100f);
 
-        // ── Chapter 1 ─────────────────────────────────────────────────────────
+        // ── Chapter 1 ───────────────────────────────────────────────────────
         createText(container, "Chapter1Label", "Chapter 1 — Intro",
-            11f, FontStyles.Normal, COL_TEXT_MUTED, 18f);
+            30f, FontStyles.Normal, COL_TEXT_MUTED, 50f);
+        GameObject grid1 = createGridContainer(container, "Grid1", COLS, 22f);
 
-        GameObject grid1 = createGridContainer(container, "Grid1", COLS, 8f);
-
-        // ── Chapter 2 ─────────────────────────────────────────────────────────
+        // ── Chapter 2 ───────────────────────────────────────────────────────
         createText(container, "Chapter2Label", "Chapter 2 — Strategy",
-            11f, FontStyles.Normal, COL_TEXT_MUTED, 18f);
+            30f, FontStyles.Normal, COL_TEXT_MUTED, 50f);
+        GameObject grid2 = createGridContainer(container, "Grid2", COLS, 22f);
 
-        GameObject grid2 = createGridContainer(container, "Grid2", COLS, 8f);
-
-        // ── Build level cells ─────────────────────────────────────────────────
+        // ── Build level cells ───────────────────────────────────────────────
         GUIRef guiRef = root.AddComponent<GUIRef>();
-        guiRef.EditorAddText("Gold",            goldTextLS);
+        guiRef.EditorAddText("Gold", goldTextLS);
 
         for (int i = 0; i < MAX_LEVELS; i++)
         {
-            int levelNum     = i + 1;
-            GameObject grid  = (levelNum <= 15) ? grid1 : grid2;
+            int levelNum    = i + 1;
+            GameObject grid = (levelNum <= 15) ? grid1 : grid2;
 
-            // Cell root with button
             GameObject cell = new GameObject($"LevelCell_{levelNum}");
             cell.transform.SetParent(grid.transform, false);
             Image cellBg = cell.AddComponent<Image>();
             cellBg.sprite = loadSprite("level_cell_normal");
             cellBg.color  = Color.white;
             cellBg.type   = Image.Type.Sliced;
-            RectTransform cellRT = cell.GetComponent<RectTransform>();
-            cellRT.sizeDelta = new Vector2(0f, 64f);
-            cell.AddComponent<LayoutElement>().preferredHeight = 64f;
-            Button cellBtn = cell.AddComponent<Button>();
+            cell.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 178f);
+            cell.AddComponent<LayoutElement>().preferredHeight = 178f;
+            cell.AddComponent<Button>();
 
-            // Vertical layout inside cell
             VerticalLayoutGroup cellVLG = cell.AddComponent<VerticalLayoutGroup>();
             cellVLG.childAlignment       = TextAnchor.MiddleCenter;
-            cellVLG.padding              = new RectOffset(4, 4, 6, 6);
-            cellVLG.spacing              = 3f;
+            cellVLG.padding              = new RectOffset(11, 11, 17, 17);
+            cellVLG.spacing              = 8f;
             cellVLG.childControlWidth    = true;
             cellVLG.childControlHeight   = false;
             cellVLG.childForceExpandWidth  = true;
             cellVLG.childForceExpandHeight = false;
 
-            // Lock icon (hidden by default for unlocked levels)
+            // Lock icon
             GameObject lockGO = new GameObject($"LevelLock_{levelNum}");
             lockGO.transform.SetParent(cell.transform, false);
-            Image lockImg = lockGO.AddComponent<Image>();
-            lockImg.sprite = loadSprite("icon_lock");
-            lockImg.color  = COL_TEXT_MUTED;
-            lockGO.GetComponent<RectTransform>().sizeDelta = new Vector2(20f, 20f);
-            lockGO.AddComponent<LayoutElement>().preferredHeight = 20f;
+            lockGO.AddComponent<Image>().sprite = loadSprite("icon_lock");
+            lockGO.GetComponent<Image>().color = COL_TEXT_MUTED;
+            lockGO.GetComponent<RectTransform>().sizeDelta = new Vector2(56f, 56f);
+            lockGO.AddComponent<LayoutElement>().preferredHeight = 56f;
             lockGO.SetActive(false);
 
             // Level number
             TMP_Text numText = createText(cell, $"LevelNum_{levelNum}",
-                levelNum.ToString(), 13f, FontStyles.Bold, COL_TEXT_PRIMARY, 18f);
+                levelNum.ToString(), 36f, FontStyles.Bold, COL_TEXT_PRIMARY, 50f);
             numText.alignment = TextAlignmentOptions.Center;
 
             // Stars row
-            GameObject starsRow = createHorizontalContainer(cell, $"StarsRow_{levelNum}", 2f, 10f);
+            GameObject starsRow = createHorizontalContainer(cell, $"StarsRow_{levelNum}", 6f, 28f);
             starsRow.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
             starsRow.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
-            Image s0 = createImageSlot(starsRow, $"LevelStar_{levelNum}_0", 9f, 9f, "star_filled");
-            Image s1 = createImageSlot(starsRow, $"LevelStar_{levelNum}_1", 9f, 9f, "star_empty");
-            Image s2 = createImageSlot(starsRow, $"LevelStar_{levelNum}_2", 9f, 9f, "star_empty");
+            Image s0 = createImageSlot(starsRow, $"LevelStar_{levelNum}_0", 25f, 25f, "star_filled");
+            Image s1 = createImageSlot(starsRow, $"LevelStar_{levelNum}_1", 25f, 25f, "star_empty");
+            Image s2 = createImageSlot(starsRow, $"LevelStar_{levelNum}_2", 25f, 25f, "star_empty");
 
-            // Register all refs
-            guiRef.EditorAddGO($"LevelCell_{levelNum}",    cell);
-            guiRef.EditorAddText($"LevelNum_{levelNum}",   numText);
-            guiRef.EditorAddGO($"LevelLock_{levelNum}",    lockGO);
-            guiRef.EditorAddImage($"LevelCellBg_{levelNum}", cellBg);
-            guiRef.EditorAddImage($"LevelStar_{levelNum}_0", s0);
-            guiRef.EditorAddImage($"LevelStar_{levelNum}_1", s1);
-            guiRef.EditorAddImage($"LevelStar_{levelNum}_2", s2);
+            guiRef.EditorAddGO($"LevelCell_{levelNum}",       cell);
+            guiRef.EditorAddText($"LevelNum_{levelNum}",      numText);
+            guiRef.EditorAddGO($"LevelLock_{levelNum}",       lockGO);
+            guiRef.EditorAddImage($"LevelCellBg_{levelNum}",  cellBg);
+            guiRef.EditorAddImage($"LevelStar_{levelNum}_0",  s0);
+            guiRef.EditorAddImage($"LevelStar_{levelNum}_1",  s1);
+            guiRef.EditorAddImage($"LevelStar_{levelNum}_2",  s2);
         }
 
-        // ── Bottom nav ────────────────────────────────────────────────────────
-        addSpacer(container, 8f);
+        // ── Bottom nav ──────────────────────────────────────────────────────
+        addSpacer(container, 22f);
         GameObject navDivLS = new GameObject("NavDivider");
         navDivLS.transform.SetParent(container.transform, false);
         navDivLS.AddComponent<Image>().color = COL_DIVIDER;
-        navDivLS.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 1f);
-        navDivLS.AddComponent<LayoutElement>().preferredHeight = 1f;
-        addSpacer(container, 8f);
+        navDivLS.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 3f);
+        navDivLS.AddComponent<LayoutElement>().preferredHeight = 3f;
+        addSpacer(container, 22f);
 
-        GameObject navRowLS = createHorizontalContainer(container, "BottomNav", 0f, 56f);
-        navRowLS.GetComponent<HorizontalLayoutGroup>().childAlignment        = TextAnchor.MiddleCenter;
+        GameObject navRowLS = createHorizontalContainer(container, "BottomNav", 0f, 155f);
+        navRowLS.GetComponent<HorizontalLayoutGroup>().childAlignment       = TextAnchor.MiddleCenter;
         navRowLS.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
 
         Button navHomeLS        = createNavItem(navRowLS, "NavHome",        "icon_nav_home",        "Home",        false);
@@ -376,7 +357,6 @@ public static class MainMenuScreenBuilder
         guiRef.EditorAddButton("NavProfile",     navProfileLS);
 
         root.AddComponent<LevelSelectScreen>();
-
         savePrefab(root, "LevelSelectScreen");
     }
 
@@ -398,10 +378,10 @@ public static class MainMenuScreenBuilder
         canvas.renderMode  = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 5;
         CanvasScaler scaler = root.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode          = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution  = new Vector2(390f, 844f);
-        scaler.screenMatchMode      = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-        scaler.matchWidthOrHeight   = 0.5f;
+        scaler.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1080f, 1920f);
+        scaler.screenMatchMode     = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+        scaler.matchWidthOrHeight  = 0.5f;
         root.AddComponent<GraphicRaycaster>();
     }
 
@@ -421,11 +401,7 @@ public static class MainMenuScreenBuilder
         GameObject go = new GameObject(name);
         go.transform.SetParent(parent.transform, false);
         go.AddComponent<Image>().color = color;
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.anchorMin = Vector2.zero;
-        rt.anchorMax = Vector2.one;
-        rt.offsetMin = Vector2.zero;
-        rt.offsetMax = Vector2.zero;
+        stretchFull(go);
         return go;
     }
 
@@ -442,12 +418,18 @@ public static class MainMenuScreenBuilder
         vlg.childControlHeight   = false;
         vlg.childForceExpandWidth  = true;
         vlg.childForceExpandHeight = false;
+        LayoutElement le = go.AddComponent<LayoutElement>();
+        le.flexibleWidth = 1f;
+        return go;
+    }
+
+    static void stretchFull(GameObject go)
+    {
         RectTransform rt = go.GetComponent<RectTransform>();
         rt.anchorMin = Vector2.zero;
         rt.anchorMax = Vector2.one;
         rt.offsetMin = Vector2.zero;
         rt.offsetMax = Vector2.zero;
-        return go;
     }
 
     static GameObject createHorizontalContainer(GameObject parent, string name,
@@ -462,8 +444,7 @@ public static class MainMenuScreenBuilder
         hlg.childControlHeight   = true;
         hlg.childForceExpandWidth  = false;
         hlg.childForceExpandHeight = false;
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.sizeDelta = new Vector2(0f, height);
+        go.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, height);
         LayoutElement le = go.AddComponent<LayoutElement>();
         le.preferredHeight = height;
         le.flexibleWidth   = 1f;
@@ -477,7 +458,7 @@ public static class MainMenuScreenBuilder
         GridLayoutGroup glg = go.AddComponent<GridLayoutGroup>();
         glg.constraint      = GridLayoutGroup.Constraint.FixedColumnCount;
         glg.constraintCount = cols;
-        glg.cellSize        = new Vector2(60f, 64f);
+        glg.cellSize        = new Vector2(166f, 178f);
         glg.spacing         = new Vector2(spacing, spacing);
         glg.childAlignment  = TextAnchor.UpperLeft;
         ContentSizeFitter csf = go.AddComponent<ContentSizeFitter>();
@@ -491,14 +472,12 @@ public static class MainMenuScreenBuilder
     {
         GameObject go = new GameObject(name);
         go.transform.SetParent(parent.transform, false);
-        Image img = go.AddComponent<Image>();
-        img.color = color;
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.sizeDelta = new Vector2(0f, height);
+        go.AddComponent<Image>().color = color;
+        go.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, height);
         LayoutElement le = go.AddComponent<LayoutElement>();
         le.preferredHeight = height;
         if (minWidth > 0f) le.minWidth = minWidth;
-        le.flexibleWidth   = 1f;
+        le.flexibleWidth = 1f;
         return go;
     }
 
@@ -513,8 +492,7 @@ public static class MainMenuScreenBuilder
         t.fontStyle = style;
         t.color     = color;
         t.alignment = TextAlignmentOptions.Left;
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.sizeDelta = new Vector2(0f, height);
+        go.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, height);
         LayoutElement le = go.AddComponent<LayoutElement>();
         le.preferredHeight = height;
         le.flexibleWidth   = 1f;
@@ -529,10 +507,9 @@ public static class MainMenuScreenBuilder
         Image img = go.AddComponent<Image>();
         img.color = Color.white;
         if (!string.IsNullOrEmpty(spriteName)) img.sprite = loadSprite(spriteName);
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.sizeDelta = new Vector2(w, h);
+        go.GetComponent<RectTransform>().sizeDelta = new Vector2(w, h);
         LayoutElement le = go.AddComponent<LayoutElement>();
-        le.preferredWidth  = w; le.minWidth  = w;
+        le.preferredWidth = w; le.minWidth = w;
         le.preferredHeight = h; le.minHeight = h;
         return img;
     }
@@ -542,13 +519,11 @@ public static class MainMenuScreenBuilder
     {
         GameObject go = new GameObject(name);
         go.transform.SetParent(parent.transform, false);
-        Image bg = go.AddComponent<Image>();
-        bg.color = bgColor;
-        Button btn = go.AddComponent<Button>();
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.sizeDelta = new Vector2(size, size);
+        go.AddComponent<Image>().color = bgColor;
+        go.AddComponent<Button>();
+        go.GetComponent<RectTransform>().sizeDelta = new Vector2(size, size);
         LayoutElement le = go.AddComponent<LayoutElement>();
-        le.preferredWidth  = size; le.minWidth  = size;
+        le.preferredWidth = size; le.minWidth = size;
         le.preferredHeight = size; le.minHeight = size;
         le.flexibleWidth = 0f;
         if (!string.IsNullOrEmpty(spriteName))
@@ -557,7 +532,7 @@ public static class MainMenuScreenBuilder
             iconGO.transform.SetParent(go.transform, false);
             Image icon = iconGO.AddComponent<Image>();
             icon.sprite = loadSprite(spriteName);
-            icon.color  = Color.white;
+            icon.color = Color.white;
             RectTransform irt = iconGO.GetComponent<RectTransform>();
             irt.anchorMin = new Vector2(0.15f, 0.15f);
             irt.anchorMax = new Vector2(0.85f, 0.85f);
@@ -572,25 +547,21 @@ public static class MainMenuScreenBuilder
     {
         GameObject go = new GameObject(name);
         go.transform.SetParent(parent.transform, false);
-        Image img = go.AddComponent<Image>();
-        img.color = bgColor;
+        go.AddComponent<Image>().color = bgColor;
         Button btn = go.AddComponent<Button>();
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.sizeDelta = new Vector2(0f, height);
+        go.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, height);
         LayoutElement le = go.AddComponent<LayoutElement>();
         le.preferredHeight = height;
         le.flexibleWidth   = 1f;
         if (outline)
         {
             Outline o = go.AddComponent<Outline>();
-            o.effectColor    = COL_PANEL_BORDER;
-            o.effectDistance = new Vector2(1f, -1f);
+            o.effectColor   = COL_PANEL_BORDER;
+            o.effectDistance = new Vector2(2f, -2f);
         }
-        TMP_Text t = createText(go, "Label", label, 16f, FontStyles.Bold, textColor, height);
+        TMP_Text t = createText(go, "Label", label, 44f, FontStyles.Bold, textColor, height);
         t.alignment = TextAlignmentOptions.Center;
-        RectTransform trt = t.gameObject.GetComponent<RectTransform>();
-        trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one;
-        trt.offsetMin = Vector2.zero; trt.offsetMax = Vector2.zero;
+        stretchFull(t.gameObject);
         return btn;
     }
 
@@ -607,19 +578,19 @@ public static class MainMenuScreenBuilder
         chip.AddComponent<Image>().color = bg;
         VerticalLayoutGroup vlg = chip.AddComponent<VerticalLayoutGroup>();
         vlg.childAlignment        = TextAnchor.MiddleCenter;
-        vlg.padding               = new RectOffset(6, 6, 8, 8);
-        vlg.spacing               = 3f;
+        vlg.padding               = new RectOffset(17, 17, 22, 22);
+        vlg.spacing               = 8f;
         vlg.childControlWidth     = true;
         vlg.childControlHeight    = false;
         vlg.childForceExpandWidth = true;
         LayoutElement le = chip.AddComponent<LayoutElement>();
         le.flexibleWidth   = 1f;
-        le.preferredHeight = 80f;
+        le.preferredHeight = 220f;
 
-        createImageSlot(chip, $"{name}Icon", 26f, 26f, spriteName);
-        TMP_Text countText = createText(chip, $"{name}Count", countStr, 11f, FontStyles.Bold,   accent, 14f);
+        createImageSlot(chip, $"{name}Icon", 72f, 72f, spriteName);
+        TMP_Text countText = createText(chip, $"{name}Count", countStr, 30f, FontStyles.Bold, accent, 39f);
         countText.alignment = TextAlignmentOptions.Center;
-        TMP_Text labelText  = createText(chip, $"{name}Label", labelStr, 10f, FontStyles.Normal, accent, 12f);
+        TMP_Text labelText = createText(chip, $"{name}Label", labelStr, 28f, FontStyles.Normal, accent, 33f);
         labelText.alignment = TextAlignmentOptions.Center;
 
         return (chip, countText);
@@ -636,29 +607,25 @@ public static class MainMenuScreenBuilder
         go.transform.SetParent(parent.transform, false);
         go.AddComponent<Image>().color = COL_TRANSPARENT;
         Button btn = go.AddComponent<Button>();
-        RectTransform rt = go.GetComponent<RectTransform>();
-        rt.sizeDelta = new Vector2(0f, 56f);
+        go.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 155f);
         LayoutElement le = go.AddComponent<LayoutElement>();
-        le.preferredHeight = 56f;
+        le.preferredHeight = 155f;
         le.flexibleWidth   = 1f;
 
         VerticalLayoutGroup vlg = go.AddComponent<VerticalLayoutGroup>();
         vlg.childAlignment        = TextAnchor.MiddleCenter;
-        vlg.padding               = new RectOffset(0, 0, 4, 4);
-        vlg.spacing               = 3f;
+        vlg.padding               = new RectOffset(0, 0, 11, 11);
+        vlg.spacing               = 8f;
         vlg.childControlWidth     = false;
         vlg.childControlHeight    = false;
         vlg.childForceExpandWidth = false;
 
-        // Icon container
         GameObject iconWrap = new GameObject("IconWrap");
         iconWrap.transform.SetParent(go.transform, false);
-        Image iconBgImg = iconWrap.AddComponent<Image>();
-        iconBgImg.color = iconBg;
-        RectTransform iwr = iconWrap.GetComponent<RectTransform>();
-        iwr.sizeDelta = new Vector2(32f, 32f);
+        iconWrap.AddComponent<Image>().color = iconBg;
+        iconWrap.GetComponent<RectTransform>().sizeDelta = new Vector2(89f, 89f);
         LayoutElement iwle = iconWrap.AddComponent<LayoutElement>();
-        iwle.preferredWidth = 32f; iwle.preferredHeight = 32f;
+        iwle.preferredWidth = 89f; iwle.preferredHeight = 89f;
 
         GameObject iconGO = new GameObject("Icon");
         iconGO.transform.SetParent(iconWrap.transform, false);
@@ -671,8 +638,7 @@ public static class MainMenuScreenBuilder
         irt.offsetMin = Vector2.zero;
         irt.offsetMax = Vector2.zero;
 
-        // Label
-        TMP_Text t = createText(go, "NavLabel", label, 10f, FontStyles.Normal, textColor, 14f);
+        TMP_Text t = createText(go, "NavLabel", label, 28f, FontStyles.Normal, textColor, 39f);
         t.alignment = TextAlignmentOptions.Center;
 
         return btn;
