@@ -16,11 +16,7 @@ public class Game : Singleton<Game>
     MainMenuScreen m_mainMenuScreen;
     LevelSelectScreen m_levelSelectScreen;
     LevelCompleteScreen m_levelCompleteScreen;
-
-    // HUD
-    Canvas m_hudCanvas;
-    GameObject m_hudPanel;
-    TextMeshProUGUI m_hudLevelText;
+    GameHUD m_gameHUD;
 
     const string SAVE_KEY_LEVEL = "LastLevel";
     const string SAVE_KEY_GOLD  = "TotalGold";
@@ -38,7 +34,6 @@ public class Game : Singleton<Game>
         m_board.Init(m_gameData, m_balance, Camera.main);
 
         ensureEventSystem();
-        createHud();
         loadScreens();
 
         setMenuState(MENU_STATE.MAIN_MENU);
@@ -52,6 +47,13 @@ public class Game : Singleton<Game>
         if (m_gameData.GameState == GAME_STATE.PLAYING)
         {
             m_board.Tick(m_gameData, m_balance, Time.deltaTime);
+
+            if (m_gameHUD != null)
+                m_gameHUD.Tick(m_metaData.TotalGold, new int[] {
+                    m_metaData.BumperCount,
+                    m_metaData.WildcardCount,
+                    m_metaData.BombCount
+                });
         }
         else if (m_gameData.GameState == GAME_STATE.WON)
         {
@@ -165,29 +167,29 @@ public class Game : Singleton<Game>
         Balance.InitLevel(m_balance, level);
         Logic.StartGame(m_gameData, m_balance);
         m_board.Show(m_gameData, m_balance);
-        m_hudLevelText.text = "LEVEL " + level;
+        if (m_gameHUD != null) m_gameHUD.Show(level);
     }
 
     void setMenuState(MENU_STATE state)
     {
         m_gameData.MenuState = state;
 
-        m_mainMenuScreen.Hide();
-        m_levelSelectScreen.Hide();
-        m_levelCompleteScreen.Hide();
-        m_hudPanel.SetActive(false);
+        if (m_mainMenuScreen != null) m_mainMenuScreen.Hide();
+        if (m_levelSelectScreen != null) m_levelSelectScreen.Hide();
+        if (m_levelCompleteScreen != null) m_levelCompleteScreen.Hide();
+        if (m_gameHUD != null) m_gameHUD.Hide();
         m_board.Hide(m_balance);
 
         switch (state)
         {
             case MENU_STATE.MAIN_MENU:
-                m_mainMenuScreen.Show(m_metaData);
+                if (m_mainMenuScreen != null) m_mainMenuScreen.Show(m_metaData);
                 break;
             case MENU_STATE.LEVEL_SELECT:
-                m_levelSelectScreen.Show(m_metaData);
+                if (m_levelSelectScreen != null) m_levelSelectScreen.Show(m_metaData);
                 break;
             case MENU_STATE.IN_GAME:
-                m_hudPanel.SetActive(true);
+                // HUD shown via startLevel -> m_gameHUD.Show()
                 break;
         }
     }
@@ -235,44 +237,6 @@ public class Game : Singleton<Game>
             esGo.AddComponent<EventSystem>();
             esGo.AddComponent<InputSystemUIInputModule>();
         }
-    }
-
-    void createHud()
-    {
-        var canvasGo = new GameObject("HudCanvas");
-        m_hudCanvas = canvasGo.AddComponent<Canvas>();
-        m_hudCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        m_hudCanvas.sortingOrder = 50;
-
-        var scaler = canvasGo.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1080, 1920);
-        scaler.matchWidthOrHeight = 0.5f;
-
-        canvasGo.AddComponent<GraphicRaycaster>();
-
-        m_hudPanel = new GameObject("HudPanel");
-        m_hudPanel.transform.SetParent(canvasGo.transform, false);
-        var hudRt = m_hudPanel.AddComponent<RectTransform>();
-        hudRt.anchorMin = Vector2.zero;
-        hudRt.anchorMax = Vector2.one;
-        hudRt.sizeDelta = Vector2.zero;
-
-        var levelGo = new GameObject("LevelText");
-        levelGo.transform.SetParent(m_hudPanel.transform, false);
-        var levelRt = levelGo.AddComponent<RectTransform>();
-        levelRt.anchorMin = new Vector2(0.5f, 1f);
-        levelRt.anchorMax = new Vector2(0.5f, 1f);
-        levelRt.pivot = new Vector2(0.5f, 1f);
-        levelRt.anchoredPosition = new Vector2(0, -30);
-        levelRt.sizeDelta = new Vector2(400, 80);
-        m_hudLevelText = levelGo.AddComponent<TextMeshProUGUI>();
-        m_hudLevelText.text = "LEVEL 1";
-        m_hudLevelText.fontSize = 36;
-        m_hudLevelText.color = new Color(1f, 1f, 1f, 0.7f);
-        m_hudLevelText.alignment = TextAlignmentOptions.Center;
-
-        m_hudPanel.SetActive(false);
     }
 
     void loadScreens()
@@ -327,7 +291,24 @@ public class Game : Singleton<Game>
         }
         else
         {
-            Debug.LogWarning("LevelCompleteScreen prefab not found. Run DOD/UI/Build LevelCompleteScreen Prefab.");
+            Debug.LogWarning("LevelCompleteScreen prefab not found. Run DOD/UI/Build All Menu Prefabs.");
+        }
+
+        // Game HUD
+        var hudPrefab = Resources.Load<GameObject>("UI/GameHUD");
+        if (hudPrefab != null)
+        {
+            var instance = Instantiate(hudPrefab);
+            m_gameHUD = instance.GetComponent<GameHUD>();
+            m_gameHUD.Init();
+            m_gameHUD.OnPause             = () => { /* placeholder */ };
+            m_gameHUD.OnShop              = handleShop;
+            m_gameHUD.OnPowerupTapped     = (i) => { /* placeholder */ };
+            m_gameHUD.OnDeadlockUsePowerup = () => { /* placeholder */ };
+        }
+        else
+        {
+            Debug.LogWarning("GameHUD prefab not found. Run DOD/UI/Build All Menu Prefabs.");
         }
     }
 }

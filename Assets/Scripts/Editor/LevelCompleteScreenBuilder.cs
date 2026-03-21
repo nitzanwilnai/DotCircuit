@@ -87,7 +87,7 @@ public static class LevelCompleteScreenBuilder
         HorizontalLayoutGroup goldHLG = goldPanel.AddComponent<HorizontalLayoutGroup>();
         goldHLG.childAlignment       = TextAnchor.MiddleLeft;
         goldHLG.padding              = new RectOffset(44, 44, 33, 33);
-        goldHLG.childControlWidth    = false;
+        goldHLG.childControlWidth    = true;
         goldHLG.childControlHeight   = true;
         goldHLG.childForceExpandWidth = true;
 
@@ -109,7 +109,7 @@ public static class LevelCompleteScreenBuilder
         adHLG.childAlignment       = TextAnchor.MiddleLeft;
         adHLG.padding              = new RectOffset(39, 39, 28, 28);
         adHLG.spacing              = 28f;
-        adHLG.childControlWidth    = false;
+        adHLG.childControlWidth    = true;
         adHLG.childControlHeight   = true;
         adHLG.childForceExpandWidth = false;
 
@@ -245,8 +245,8 @@ public static class LevelCompleteScreenBuilder
         HorizontalLayoutGroup hlg = go.AddComponent<HorizontalLayoutGroup>();
         hlg.childAlignment       = TextAnchor.MiddleCenter;
         hlg.spacing              = spacing;
-        hlg.childControlWidth    = false;
-        hlg.childControlHeight   = false;
+        hlg.childControlWidth    = true;
+        hlg.childControlHeight   = true;
         hlg.childForceExpandWidth = false;
         go.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, height);
         LayoutElement le = go.AddComponent<LayoutElement>();

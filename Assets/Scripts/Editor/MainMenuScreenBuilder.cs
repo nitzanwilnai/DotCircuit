@@ -27,6 +27,7 @@ public static class MainMenuScreenBuilder
         BuildMainMenu();
         BuildLevelSelect();
         LevelCompleteScreenBuilder.Build();
+        GameHUDBuilder.Build();
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -70,8 +71,8 @@ public static class MainMenuScreenBuilder
         gpHLG.padding = new RectOffset(22, 33, 0, 0);
         gpHLG.spacing = 14f;
         gpHLG.childAlignment       = TextAnchor.MiddleLeft;
-        gpHLG.childControlWidth    = false;
-        gpHLG.childControlHeight   = false;
+        gpHLG.childControlWidth    = true;
+        gpHLG.childControlHeight   = true;
         gpHLG.childForceExpandWidth  = false;
         gpHLG.childForceExpandHeight = false;
         goldPill.GetComponent<LayoutElement>().flexibleWidth = 0f;
@@ -105,7 +106,7 @@ public static class MainMenuScreenBuilder
             le.minWidth = 33f; le.minHeight = 33f;
         }
 
-        createText(hero, "GameTitle",    "Dots Collector",      78f, FontStyles.Bold,   COL_TEXT_PRIMARY, 110f);
+        createText(hero, "GameTitle",    "Dot Drop",      78f, FontStyles.Bold,   COL_TEXT_PRIMARY, 110f);
         createText(hero, "GameSubtitle", "Sort · Clear · Win",  33f, FontStyles.Normal, COL_TEXT_MUTED,   56f);
 
         addSpacer(container, 22f);
@@ -258,8 +259,8 @@ public static class MainMenuScreenBuilder
         gpHLG.padding   = new RectOffset(22, 33, 0, 0);
         gpHLG.spacing   = 14f;
         gpHLG.childAlignment       = TextAnchor.MiddleLeft;
-        gpHLG.childControlWidth    = false;
-        gpHLG.childControlHeight   = false;
+        gpHLG.childControlWidth    = true;
+        gpHLG.childControlHeight   = true;
         gpHLG.childForceExpandWidth  = false;
         gpHLG.childForceExpandHeight = false;
         createImageSlot(goldPill, "GoldCoinIconLS", 60f, 60f, "icon_gold_coin");
@@ -440,7 +441,7 @@ public static class MainMenuScreenBuilder
         HorizontalLayoutGroup hlg = go.AddComponent<HorizontalLayoutGroup>();
         hlg.spacing              = spacing;
         hlg.childAlignment       = TextAnchor.MiddleLeft;
-        hlg.childControlWidth    = false;
+        hlg.childControlWidth    = true;
         hlg.childControlHeight   = true;
         hlg.childForceExpandWidth  = false;
         hlg.childForceExpandHeight = false;
@@ -473,10 +474,11 @@ public static class MainMenuScreenBuilder
         GameObject go = new GameObject(name);
         go.transform.SetParent(parent.transform, false);
         go.AddComponent<Image>().color = color;
-        go.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, height);
+        float w = minWidth > 0f ? minWidth : 0f;
+        go.GetComponent<RectTransform>().sizeDelta = new Vector2(w, height);
         LayoutElement le = go.AddComponent<LayoutElement>();
         le.preferredHeight = height;
-        if (minWidth > 0f) le.minWidth = minWidth;
+        if (minWidth > 0f) { le.minWidth = minWidth; le.preferredWidth = minWidth; }
         le.flexibleWidth = 1f;
         return go;
     }
