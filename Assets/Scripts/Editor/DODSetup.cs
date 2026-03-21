@@ -178,23 +178,29 @@ public static class DODSetup
             return;
         }
 
-        // Ensure GameBoard sprites are imported as Sprite type
-        string[] gameBoardSprites = {
-            "Assets/Sprites/UI/GameBoard/track_loop.png",
-            "Assets/Sprites/UI/GameBoard/track_loop_deadlock.png",
-            "Assets/Sprites/UI/GameBoard/container_block.png",
-            "Assets/Sprites/UI/GameBoard/container_block_active.png"
+        // Ensure ALL UI sprites are imported as Sprite (Single)
+        string[] spriteDirs = {
+            "Assets/Sprites/UI/GameBoard",
+            "Assets/Sprites/UI/LevelComplete",
+            "Assets/Sprites/UI/MainMenu",
+            "Assets/Sprites/UI/GameHUD",
+            "Assets/Sprites/UI/StuckScreen",
         };
-        foreach (string path in gameBoardSprites)
+        foreach (string dir in spriteDirs)
         {
-            var imp = AssetImporter.GetAtPath(path) as TextureImporter;
-            if (imp != null)
+            if (!System.IO.Directory.Exists(dir)) continue;
+            foreach (string pngPath in System.IO.Directory.GetFiles(dir, "*.png"))
             {
-                imp.textureType = TextureImporterType.Sprite;
-                imp.spriteImportMode = SpriteImportMode.Single;
-                imp.filterMode = FilterMode.Bilinear;
-                imp.textureCompression = TextureImporterCompression.Uncompressed;
-                imp.SaveAndReimport();
+                string assetPath = pngPath.Replace("\\", "/");
+                var imp = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+                if (imp != null)
+                {
+                    imp.textureType = TextureImporterType.Sprite;
+                    imp.spriteImportMode = SpriteImportMode.Single;
+                    imp.filterMode = FilterMode.Bilinear;
+                    imp.textureCompression = TextureImporterCompression.Uncompressed;
+                    imp.SaveAndReimport();
+                }
             }
         }
 
