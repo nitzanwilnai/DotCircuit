@@ -8,6 +8,7 @@ public enum GAME_STATE
 public enum MENU_STATE
 {
     MAIN_MENU,
+    LEVEL_SELECT,
     IN_GAME
 }
 
