@@ -17,6 +17,7 @@ public class Game : Singleton<Game>
     LevelSelectScreen m_levelSelectScreen;
     LevelCompleteScreen m_levelCompleteScreen;
     GameHUD m_gameHUD;
+    StuckScreen m_stuckScreen;
 
     const string SAVE_KEY_LEVEL = "LastLevel";
     const string SAVE_KEY_GOLD  = "TotalGold";
@@ -178,6 +179,7 @@ public class Game : Singleton<Game>
         if (m_levelSelectScreen != null) m_levelSelectScreen.Hide();
         if (m_levelCompleteScreen != null) m_levelCompleteScreen.Hide();
         if (m_gameHUD != null) m_gameHUD.Hide();
+        if (m_stuckScreen != null) m_stuckScreen.Hide();
         m_board.Hide(m_balance);
 
         switch (state)
@@ -309,6 +311,60 @@ public class Game : Singleton<Game>
         else
         {
             Debug.LogWarning("GameHUD prefab not found. Run DOD/UI/Build All Menu Prefabs.");
+        }
+
+        // Stuck screen
+        var stuckPrefab = Resources.Load<GameObject>("UI/StuckScreen");
+        if (stuckPrefab != null)
+        {
+            var instance = Instantiate(stuckPrefab);
+            m_stuckScreen = instance.GetComponent<StuckScreen>();
+            m_stuckScreen.Init();
+            m_stuckScreen.OnWatchAd   = handleStuckWatchAd;
+            m_stuckScreen.OnSpendGold = handleStuckSpendGold;
+            m_stuckScreen.OnShop      = handleShop;
+            m_stuckScreen.OnQuit      = () => setMenuState(MENU_STATE.MAIN_MENU);
+        }
+        else
+        {
+            Debug.LogWarning("StuckScreen prefab not found. Run DOD/UI/Build All Menu Prefabs.");
+        }
+    }
+
+    // --- Stuck screen handlers ---
+
+    void handleStuckWatchAd()
+    {
+        // Placeholder — wire ad SDK here, then grant 1 bumper
+        m_metaData.BumperCount++;
+        m_gameData.ContinuesUsedThisLevel++;
+        saveMetaData();
+        m_stuckScreen.Hide();
+    }
+
+    void handleStuckSpendGold()
+    {
+        if (m_metaData.TotalGold >= m_balance.ContinueGoldCost)
+        {
+            m_metaData.TotalGold -= m_balance.ContinueGoldCost;
+            m_gameData.ContinuesUsedThisLevel++;
+            // Clear the track
+            for (int i = 0; i < m_balance.MaxContainersTotal; i++)
+            {
+                if (m_gameData.TrackContainerActive[i])
+                {
+                    m_gameData.TrackContainerActive[i] = false;
+                    m_gameData.TrackContainerCollecting[i] = false;
+                    m_gameData.TrackContainerBlocked[i] = false;
+                    m_gameData.OnTrackCount--;
+                }
+            }
+            saveMetaData();
+            m_stuckScreen.Hide();
+        }
+        else
+        {
+            handleShop();
         }
     }
 }

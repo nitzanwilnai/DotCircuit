@@ -48,5 +48,6 @@ public class GameData
     public float WinTimer;
     public float LoseTimer;
     public int CurrentLevel;
+    public int ContinuesUsedThisLevel;
     public MENU_STATE MenuState;
 }

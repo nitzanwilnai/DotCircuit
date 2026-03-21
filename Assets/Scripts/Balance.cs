@@ -29,6 +29,8 @@ public class Balance
     public float ContainerPadding = 0.3f;
     public float WinDelay = 1f;
     public int ContainerCount = 10;
+    public int ContinueGoldCost = 50;
+    public int MaxContinuesPerLevel = 3;
 
     // Stacks
     public float StackTopY = -3.5f;

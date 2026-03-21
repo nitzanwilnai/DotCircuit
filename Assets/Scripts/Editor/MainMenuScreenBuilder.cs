@@ -28,6 +28,7 @@ public static class MainMenuScreenBuilder
         BuildLevelSelect();
         LevelCompleteScreenBuilder.Build();
         GameHUDBuilder.Build();
+        StuckScreenBuilder.Build();
     }
 
     // ─────────────────────────────────────────────────────────────────────────

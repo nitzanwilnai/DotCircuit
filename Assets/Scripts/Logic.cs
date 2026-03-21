@@ -34,6 +34,7 @@ public static class Logic
         gd.InputRestart = false;
         gd.WinTimer = 0f;
         gd.LoseTimer = 0f;
+        gd.ContinuesUsedThisLevel = 0;
 
         int numColors = bal.NumActiveColors;
         int numCols = bal.NumDotColumns;
