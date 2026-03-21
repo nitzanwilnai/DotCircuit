@@ -178,6 +178,25 @@ public static class DODSetup
             return;
         }
 
+        // Ensure GameBoard sprites are imported as Sprite type
+        string[] gameBoardSprites = {
+            "Assets/Sprites/UI/GameBoard/track_loop.png",
+            "Assets/Sprites/UI/GameBoard/track_loop_deadlock.png",
+            "Assets/Sprites/UI/GameBoard/container_block.png",
+            "Assets/Sprites/UI/GameBoard/container_block_active.png"
+        };
+        foreach (string path in gameBoardSprites)
+        {
+            var imp = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (imp != null && imp.textureType != TextureImporterType.Sprite)
+            {
+                imp.textureType = TextureImporterType.Sprite;
+                imp.filterMode = FilterMode.Bilinear;
+                imp.textureCompression = TextureImporterCompression.Uncompressed;
+                imp.SaveAndReimport();
+            }
+        }
+
         var trackSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/UI/GameBoard/track_loop.png");
         var trackDeadlockSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/UI/GameBoard/track_loop_deadlock.png");
         var containerBlockSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/UI/GameBoard/container_block.png");

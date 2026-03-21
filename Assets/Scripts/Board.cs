@@ -401,6 +401,7 @@ public class Board : MonoBehaviour
 
     void createTrackContainers(Balance bal)
     {
+        Sprite blockSprite = AssetManager.Instance.ContainerBlockSprite;
         m_trackContainerObjects = new GameObject[bal.MaxContainersTotal];
         m_trackContainerSprites = new SpriteRenderer[bal.MaxContainersTotal];
         m_trackContainerTexts = new TextMeshPro[bal.MaxContainersTotal];
@@ -411,6 +412,7 @@ public class Board : MonoBehaviour
             go.transform.localScale = new Vector3(bal.ContainerSize, bal.ContainerSize, 1f);
             m_trackContainerObjects[i] = go;
             m_trackContainerSprites[i] = go.GetComponent<SpriteRenderer>();
+            if (blockSprite != null) m_trackContainerSprites[i].sprite = blockSprite;
             m_trackContainerTexts[i] = go.GetComponentInChildren<TextMeshPro>();
             go.SetActive(false);
         }
@@ -418,6 +420,7 @@ public class Board : MonoBehaviour
 
     void createStackContainers(Balance bal)
     {
+        Sprite blockSprite = AssetManager.Instance.ContainerBlockSprite;
         m_stackContainerObjects = new GameObject[bal.MaxContainersTotal];
         m_stackContainerSprites = new SpriteRenderer[bal.MaxContainersTotal];
         m_stackContainerTexts = new TextMeshPro[bal.MaxContainersTotal];
@@ -428,6 +431,7 @@ public class Board : MonoBehaviour
             go.transform.localScale = new Vector3(bal.ContainerSize, bal.ContainerSize, 1f);
             m_stackContainerObjects[i] = go;
             m_stackContainerSprites[i] = go.GetComponent<SpriteRenderer>();
+            if (blockSprite != null) m_stackContainerSprites[i].sprite = blockSprite;
             m_stackContainerTexts[i] = go.GetComponentInChildren<TextMeshPro>();
             go.SetActive(false);
         }
