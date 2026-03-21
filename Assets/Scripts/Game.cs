@@ -19,6 +19,9 @@ public class Game : Singleton<Game>
     TextMeshProUGUI m_continueButtonText;
     GameObject m_continueButton;
 
+    // Level complete screen
+    LevelCompleteScreen m_levelCompleteScreen;
+
     const string SAVE_KEY = "LastLevel";
 
     protected override void Awake()
@@ -32,6 +35,7 @@ public class Game : Singleton<Game>
         m_board.Init(m_gameData, m_balance, Camera.main);
 
         createUI();
+        createLevelCompleteScreen();
         setMenuState(MENU_STATE.MAIN_MENU);
     }
 
@@ -43,35 +47,66 @@ public class Game : Singleton<Game>
         if (m_gameData.GameState == GAME_STATE.PLAYING)
         {
             m_board.Tick(m_gameData, m_balance, Time.deltaTime);
+
+            // Check if game just transitioned to WON (after win delay)
         }
-        else
+        else if (m_gameData.GameState == GAME_STATE.WON)
         {
+            // Show level complete screen (only once)
+            if (!m_levelCompleteScreen.gameObject.activeSelf)
+            {
+                int goldEarned = 20;
+                m_levelCompleteScreen.Show(
+                    levelNumber:   m_gameData.CurrentLevel,
+                    starsEarned:   3,
+                    goldEarned:    goldEarned,
+                    goldTotal:     goldEarned,
+                    bumperCount:   1,
+                    wildcardCount: 1,
+                    bombCount:     1
+                );
+            }
+        }
+        else if (m_gameData.GameState == GAME_STATE.LOST)
+        {
+            // Deadlock — Board shows its overlay, wait for tap to retry
             if (m_board.CheckRestartInput())
             {
                 m_board.Hide(m_balance);
-
-                if (m_gameData.GameState == GAME_STATE.WON)
-                {
-                    if (m_gameData.CurrentLevel < m_balance.NumLevels)
-                    {
-                        m_gameData.CurrentLevel++;
-                        PlayerPrefs.SetInt(SAVE_KEY, m_gameData.CurrentLevel);
-                        PlayerPrefs.Save();
-                        startLevel();
-                    }
-                    else
-                    {
-                        // All levels complete — return to main menu
-                        setMenuState(MENU_STATE.MAIN_MENU);
-                    }
-                }
-                else
-                {
-                    // Retry same level
-                    startLevel();
-                }
+                startLevel();
             }
         }
+    }
+
+    // --- Level complete callbacks ---
+
+    void handleNextLevel()
+    {
+        m_levelCompleteScreen.Hide();
+        m_board.Hide(m_balance);
+
+        if (m_gameData.CurrentLevel < m_balance.NumLevels)
+        {
+            m_gameData.CurrentLevel++;
+            PlayerPrefs.SetInt(SAVE_KEY, m_gameData.CurrentLevel);
+            PlayerPrefs.Save();
+            startLevel();
+        }
+        else
+        {
+            setMenuState(MENU_STATE.MAIN_MENU);
+        }
+    }
+
+    void handleMenu()
+    {
+        m_levelCompleteScreen.Hide();
+        setMenuState(MENU_STATE.MAIN_MENU);
+    }
+
+    void handleAdWatched()
+    {
+        // Placeholder — wire ad SDK here, then apply gold to GameData
     }
 
     // --- Menu actions ---
@@ -109,6 +144,7 @@ public class Game : Singleton<Game>
         if (state == MENU_STATE.MAIN_MENU)
         {
             m_board.Hide(m_balance);
+            m_levelCompleteScreen.Hide();
             updateContinueButton();
         }
     }
@@ -131,6 +167,29 @@ public class Game : Singleton<Game>
         cam.orthographicSize = 10f;
         cam.transform.position = new Vector3(0, 0, -10);
         cam.backgroundColor = new Color(0.1f, 0.1f, 0.15f);
+    }
+
+    void createLevelCompleteScreen()
+    {
+        // Load prefab from Resources or find in Assets
+        GameObject prefab = Resources.Load<GameObject>("UI/LevelCompleteScreen");
+        if (prefab == null)
+        {
+            // Try loading from Prefabs path via instantiation at runtime
+            // The prefab is built by the editor tool — if not in Resources,
+            // create a minimal fallback
+            Debug.LogWarning("LevelCompleteScreen prefab not found in Resources/UI/. " +
+                "Run DOD/UI/Build LevelCompleteScreen Prefab first, then move to Resources/UI/.");
+            return;
+        }
+
+        GameObject instance = Instantiate(prefab);
+        m_levelCompleteScreen = instance.GetComponent<LevelCompleteScreen>();
+        m_levelCompleteScreen.Init();
+
+        m_levelCompleteScreen.OnNextLevel = handleNextLevel;
+        m_levelCompleteScreen.OnMenu = handleMenu;
+        m_levelCompleteScreen.OnAdWatched = handleAdWatched;
     }
 
     void createUI()
@@ -162,7 +221,6 @@ public class Game : Singleton<Game>
 
     void createMainMenu(Transform canvasTransform)
     {
-        // Panel
         m_mainMenuPanel = new GameObject("MainMenuPanel");
         m_mainMenuPanel.transform.SetParent(canvasTransform, false);
         var panelRt = m_mainMenuPanel.AddComponent<RectTransform>();
@@ -172,7 +230,6 @@ public class Game : Singleton<Game>
         var panelImg = m_mainMenuPanel.AddComponent<Image>();
         panelImg.color = new Color(0.08f, 0.08f, 0.12f, 1f);
 
-        // Title
         var titleGo = new GameObject("Title");
         titleGo.transform.SetParent(m_mainMenuPanel.transform, false);
         var titleRt = titleGo.AddComponent<RectTransform>();
@@ -185,11 +242,9 @@ public class Game : Singleton<Game>
         titleTmp.alignment = TextAlignmentOptions.Center;
         titleTmp.fontStyle = FontStyles.Bold;
 
-        // New Game button
         createUIButton("NewGameButton", "NEW GAME", m_mainMenuPanel.transform,
             new Vector2(0, -50), new Vector2(500, 100), 42, onNewGame);
 
-        // Continue button
         m_continueButton = createUIButton("ContinueButton", "CONTINUE",
             m_mainMenuPanel.transform, new Vector2(0, -200), new Vector2(500, 100), 42, onContinue);
         m_continueButtonText = m_continueButton.GetComponentInChildren<TextMeshProUGUI>();
@@ -204,7 +259,6 @@ public class Game : Singleton<Game>
         hudRt.anchorMax = Vector2.one;
         hudRt.sizeDelta = Vector2.zero;
 
-        // Level text at top center
         var levelGo = new GameObject("LevelText");
         levelGo.transform.SetParent(m_hudPanel.transform, false);
         var levelRt = levelGo.AddComponent<RectTransform>();
@@ -238,7 +292,6 @@ public class Game : Singleton<Game>
         var btn = go.AddComponent<Button>();
         btn.onClick.AddListener(onClick);
 
-        // Button hover/press colors
         var colors = btn.colors;
         colors.normalColor = new Color(0.25f, 0.25f, 0.35f);
         colors.highlightedColor = new Color(0.35f, 0.35f, 0.50f);

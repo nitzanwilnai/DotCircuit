@@ -334,21 +334,12 @@ public class Board : MonoBehaviour
         // Capacity
         m_capacityText.text = (gd.TrackCapacity - gd.OnTrackCount).ToString();
 
-        // Overlay
-        if (gd.GameState != GAME_STATE.PLAYING)
+        // Overlay — only for LOST (WON is handled by LevelCompleteScreen in Game)
+        if (gd.GameState == GAME_STATE.LOST)
         {
             m_overlayBgObject.SetActive(true);
             m_overlayText.gameObject.SetActive(true);
-            if (gd.GameState == GAME_STATE.WON)
-            {
-                m_overlayText.text = gd.CurrentLevel < bal.NumLevels
-                    ? "LEVEL " + gd.CurrentLevel + " COMPLETE!\n\nTap for Next Level"
-                    : "YOU WIN!\n\nAll Levels Complete!";
-            }
-            else
-            {
-                m_overlayText.text = "DEADLOCK!\n\nTap to Retry";
-            }
+            m_overlayText.text = "DEADLOCK!\n\nTap to Retry";
         }
     }
 
