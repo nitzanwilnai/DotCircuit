@@ -7,8 +7,8 @@ public class Balance
     public int NumDotColumns = 3;
     public int MaxDotsPerColumn = 60;
     public float DotStartY = 3.5f;
-    public float DotSpacingY = 0.40f;
-    public float DotSize = 0.48f;
+    public float DotSpacingY = 1.1f;
+    public float DotSize = 0.85f;
     public float DotSlideSpeed = 15f;
     public float DotFlyDuration = 0.15f;
 

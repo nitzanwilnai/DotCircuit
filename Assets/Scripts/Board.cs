@@ -34,6 +34,18 @@ public class Board : MonoBehaviour
     SpriteRenderer[] m_stackContainerSprites;
     TextMeshPro[] m_stackContainerTexts;
 
+    // Bottom dot outline rings [NumDotColumns]
+    GameObject[] m_bottomDotRings;
+
+    // Connector lines between dot columns and track [NumDotColumns]
+    GameObject[] m_connectorLines;
+
+    // Stack tap labels [NumContainerStacks]
+    TextMeshPro[] m_tapLabels;
+
+    // Stack top outlines [NumContainerStacks]
+    GameObject[] m_stackTopRings;
+
     // Overlay
     GameObject m_overlayBgObject;
     TextMeshPro m_overlayText;
@@ -64,6 +76,7 @@ public class Board : MonoBehaviour
         createTrack(bal);
         createTrackContainers(bal);
         createStackContainers(bal);
+        createBoardExtras(bal);
         createOverlay();
     }
 
@@ -119,7 +132,7 @@ public class Board : MonoBehaviour
         }
 
         // Capacity
-        m_capacityText.text = (gd.TrackCapacity - gd.OnTrackCount).ToString();
+        m_capacityText.text = gd.OnTrackCount + " / " + gd.TrackCapacity;
 
         // Flying dots — all inactive
         for (int i = 0; i < MAX_FLYING_DOTS; i++)
@@ -146,6 +159,16 @@ public class Board : MonoBehaviour
         {
             m_flyingDotActive[i] = false;
             m_flyingDotObjects[i].SetActive(false);
+        }
+        for (int c = 0; c < m_bottomDotRings.Length; c++)
+        {
+            m_bottomDotRings[c].SetActive(false);
+            m_connectorLines[c].SetActive(false);
+        }
+        for (int s = 0; s < m_stackTopRings.Length; s++)
+        {
+            m_stackTopRings[s].SetActive(false);
+            m_tapLabels[s].gameObject.SetActive(false);
         }
         m_overlayBgObject.SetActive(false);
         m_overlayText.gameObject.SetActive(false);
@@ -346,8 +369,55 @@ public class Board : MonoBehaviour
                 m_stackContainerObjects[s * bal.MaxContainersPerStack + p].SetActive(false);
         }
 
+        // Bottom dot outline rings + connector lines
+        for (int c = 0; c < bal.NumDotColumns; c++)
+        {
+            int count = gd.DotColumnCount[c];
+            if (count > 0)
+            {
+                float x = bal.DotColumnX[c];
+                float bottomY = bal.DotStartY + m_dotColumnSlideY[c];
+
+                m_bottomDotRings[c].SetActive(true);
+                m_bottomDotRings[c].transform.localPosition = new Vector3(x, bottomY, 0);
+
+                m_connectorLines[c].SetActive(true);
+                float lineTop = bottomY - bal.DotSize * 0.5f;
+                float lineBot = bal.TrackTop;
+                float lineY = (lineTop + lineBot) / 2f;
+                float lineH = Mathf.Max(0f, lineTop - lineBot);
+                m_connectorLines[c].transform.localPosition = new Vector3(x, lineY, 0);
+                m_connectorLines[c].transform.localScale = new Vector3(0.04f, lineH, 1f);
+            }
+            else
+            {
+                m_bottomDotRings[c].SetActive(false);
+                m_connectorLines[c].SetActive(false);
+            }
+        }
+
+        // Stack top outlines + tap labels
+        for (int s = 0; s < bal.NumContainerStacks; s++)
+        {
+            if (gd.StackSize[s] > 0)
+            {
+                float x = bal.StackX[s];
+                m_stackTopRings[s].SetActive(true);
+                m_stackTopRings[s].transform.localPosition = new Vector3(x, bal.StackTopY, 0);
+                m_tapLabels[s].gameObject.SetActive(true);
+                float labelY = bal.StackTopY - (gd.StackSize[s] - 1) * bal.StackSpacingY
+                               - bal.ContainerSize * 0.5f - 0.4f;
+                m_tapLabels[s].transform.localPosition = new Vector3(x, labelY, 0);
+            }
+            else
+            {
+                m_stackTopRings[s].SetActive(false);
+                m_tapLabels[s].gameObject.SetActive(false);
+            }
+        }
+
         // Capacity
-        m_capacityText.text = (gd.TrackCapacity - gd.OnTrackCount).ToString();
+        m_capacityText.text = gd.OnTrackCount + " / " + gd.TrackCapacity;
 
         // Overlay — only for LOST (WON is handled by LevelCompleteScreen in Game)
         if (gd.GameState == GAME_STATE.LOST)
@@ -469,8 +539,66 @@ public class Board : MonoBehaviour
         }
 
         m_capacityText = createTextObject("CapacityText", "",
-            12f, new Color(1f, 1f, 1f, 0.3f), 5, transform);
+            8f, new Color(0.29f, 0.29f, 0.42f), 5, transform);
         m_capacityText.transform.localPosition = new Vector3(cx, cy, 0);
+    }
+
+    void createBoardExtras(Balance bal)
+    {
+        // Bottom dot outline rings — white circle at 30% opacity, slightly larger than dot
+        m_bottomDotRings = new GameObject[bal.NumDotColumns];
+        for (int c = 0; c < bal.NumDotColumns; c++)
+        {
+            var go = AssetManager.Instance.GetDotObject(transform);
+            go.name = "BottomRing_" + c;
+            float ringSize = bal.DotSize + 0.15f;
+            go.transform.localScale = new Vector3(ringSize, ringSize, 1f);
+            var sr = go.GetComponent<SpriteRenderer>();
+            sr.color = new Color(1f, 1f, 1f, 0.3f);
+            sr.sortingOrder = 0;
+            m_bottomDotRings[c] = go;
+            go.SetActive(false);
+        }
+
+        // Connector lines — thin dark lines from dot column bottom to track top
+        m_connectorLines = new GameObject[bal.NumDotColumns];
+        for (int c = 0; c < bal.NumDotColumns; c++)
+        {
+            var go = new GameObject("Connector_" + c);
+            go.transform.SetParent(transform);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = m_squareSprite;
+            sr.color = new Color(0.18f, 0.18f, 0.31f); // #2e2e4e
+            sr.sortingOrder = 0;
+            m_connectorLines[c] = go;
+            go.SetActive(false);
+        }
+
+        // Stack top outline rings
+        m_stackTopRings = new GameObject[bal.NumContainerStacks];
+        for (int s = 0; s < bal.NumContainerStacks; s++)
+        {
+            var go = new GameObject("StackRing_" + s);
+            go.transform.SetParent(transform);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = m_squareSprite;
+            sr.color = new Color(1f, 1f, 1f, 0.22f);
+            sr.sortingOrder = 1;
+            go.transform.localScale = new Vector3(
+                bal.ContainerSize + 0.12f,
+                bal.ContainerSize * 0.6f + 0.12f, 1f);
+            m_stackTopRings[s] = go;
+            go.SetActive(false);
+        }
+
+        // Tap labels under stacks
+        m_tapLabels = new TextMeshPro[bal.NumContainerStacks];
+        for (int s = 0; s < bal.NumContainerStacks; s++)
+        {
+            m_tapLabels[s] = createTextObject("TapLabel_" + s, "TAP",
+                4f, new Color(0.29f, 0.29f, 0.42f), 1, transform);
+            m_tapLabels[s].gameObject.SetActive(false);
+        }
     }
 
     void createOverlay()
