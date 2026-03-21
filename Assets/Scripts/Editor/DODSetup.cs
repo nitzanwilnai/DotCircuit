@@ -188,9 +188,10 @@ public static class DODSetup
         foreach (string path in gameBoardSprites)
         {
             var imp = AssetImporter.GetAtPath(path) as TextureImporter;
-            if (imp != null && imp.textureType != TextureImporterType.Sprite)
+            if (imp != null)
             {
                 imp.textureType = TextureImporterType.Sprite;
+                imp.spriteImportMode = SpriteImportMode.Single;
                 imp.filterMode = FilterMode.Bilinear;
                 imp.textureCompression = TextureImporterCompression.Uncompressed;
                 imp.SaveAndReimport();
