@@ -1,0 +1,35 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project Overview
+
+DotsCollector is a Unity 6 (6000.x) 2D game using URP (Universal Render Pipeline) 2D renderer, Input System, and Unity Mathematics. The project follows the **Data-Oriented Design (DOD) architecture** from *Data-Oriented Design for Games* by Nitzan Wilnai (Manning).
+
+## Architecture (DOD)
+
+All game code must follow the five-component DOD pattern. Use the `unity-dod-architecture` skill for full details. Summary:
+
+- **Balance** — static config data set by designers, never modified at runtime
+- **GameData** — all mutable runtime state; parallel arrays, not object arrays; array+count instead of `List<T>`
+- **Logic** — `static class` with `static` functions; the ONLY place GameData is modified; never references MonoBehaviours
+- **Board** — MonoBehaviour handling input + visuals; calls Logic functions; does NOT own Balance/GameData
+- **Game** — Singleton MonoBehaviour owning Balance, GameData, MetaData; drives Board via `Update()`
+
+Key rules: no allocations during gameplay, object pools instead of Instantiate/Destroy, `sqrMagnitude` over `magnitude`, no LINQ in hot paths, validate data at tool time not runtime.
+
+## Game Design Workflow
+
+Use the `game-design` skill when designing new features. Design before building: define the concept, write/update `GDD.md`, then implement. Code follows design, not the other way around.
+
+## Build & Run
+
+This is a Unity Editor project. Open in Unity 6 via Unity Hub. There is no command-line build configured. The solution file `DotsCollector.slnx` is empty — it will populate once C# scripts are added.
+
+- **Scenes:** `Assets/Scenes/SampleScene.unity` (only scene in build)
+- **Render Pipeline:** URP 2D (`Assets/Settings/Renderer2D.asset`, `Assets/Settings/UniversalRP.asset`)
+- **Input:** New Input System (`Assets/InputSystem_Actions.inputactions`)
+
+## File Organization
+
+Game scripts go in `Assets/` following DOD naming: `Balance.cs`, `GameData.cs`, `Logic.cs`, `Board.cs`, `Game.cs`, `AssetManager.cs`, `GameDataIO.cs`, `MetaDataIO.cs`, `GUIRef.cs`, `Singleton.cs`. For larger games, split Logic by domain (e.g. `EnemyLogic.cs`, `PlayerLogic.cs`).
