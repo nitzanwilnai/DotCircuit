@@ -104,7 +104,7 @@ public static class DODSetup
         tmp.color = Color.black;
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.sortingOrder = 3;
-        tmp.enableWordWrapping = false;
+        tmp.textWrappingMode = TextWrappingModes.NoWrap;
         tmp.overflowMode = TextOverflowModes.Overflow;
         tmp.rectTransform.sizeDelta = new Vector2(2f, 1f);
 
@@ -178,9 +178,18 @@ public static class DODSetup
             return;
         }
 
+        var trackSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/UI/GameBoard/track_loop.png");
+        var trackDeadlockSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/UI/GameBoard/track_loop_deadlock.png");
+        var containerBlockSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/UI/GameBoard/container_block.png");
+        var containerBlockActiveSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/UI/GameBoard/container_block_active.png");
+
         var so = new SerializedObject(am);
         so.FindProperty("m_dotPrefab").objectReferenceValue = dotPrefab;
         so.FindProperty("m_containerPrefab").objectReferenceValue = containerPrefab;
+        so.FindProperty("m_trackSprite").objectReferenceValue = trackSprite;
+        so.FindProperty("m_trackDeadlockSprite").objectReferenceValue = trackDeadlockSprite;
+        so.FindProperty("m_containerBlockSprite").objectReferenceValue = containerBlockSprite;
+        so.FindProperty("m_containerBlockActiveSprite").objectReferenceValue = containerBlockActiveSprite;
         so.ApplyModifiedProperties();
 
         EditorUtility.SetDirty(am);

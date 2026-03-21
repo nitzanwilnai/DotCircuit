@@ -21,7 +21,7 @@ public class Board : MonoBehaviour
     float[] m_flyingDotTimer;
 
     // Track
-    LineRenderer m_trackLine;
+    SpriteRenderer m_trackSprite;
     TextMeshPro m_capacityText;
 
     // Track container pool [MaxContainersTotal]
@@ -292,7 +292,17 @@ public class Board : MonoBehaviour
                 m_dotObjects[c * bal.MaxDotsPerColumn + d].SetActive(false);
         }
 
-        // Track containers
+        // Track sprite — swap to deadlock variant when losing
+        bool isDeadlocking = gd.LoseTimer > 0f;
+        Sprite targetTrackSprite = isDeadlocking
+            ? AssetManager.Instance.TrackDeadlockSprite
+            : AssetManager.Instance.TrackSprite;
+        if (m_trackSprite.sprite != targetTrackSprite && targetTrackSprite != null)
+            m_trackSprite.sprite = targetTrackSprite;
+
+        // Track containers — swap sprite for collecting state
+        Sprite normalBlock = AssetManager.Instance.ContainerBlockSprite;
+        Sprite activeBlock = AssetManager.Instance.ContainerBlockActiveSprite;
         for (int i = 0; i < bal.MaxContainersTotal; i++)
         {
             if (gd.TrackContainerActive[i])
@@ -302,6 +312,11 @@ public class Board : MonoBehaviour
                 m_trackContainerTexts[i].text = gd.TrackContainerCount[i].ToString();
                 m_trackContainerObjects[i].transform.localPosition =
                     getTrackPosition(gd.TrackContainerProgress[i], bal);
+
+                // Swap to active sprite when collecting
+                Sprite target = gd.TrackContainerCollecting[i] ? activeBlock : normalBlock;
+                if (target != null && m_trackContainerSprites[i].sprite != target)
+                    m_trackContainerSprites[i].sprite = target;
             }
             else
             {
@@ -422,26 +437,33 @@ public class Board : MonoBehaviour
     {
         var trackGo = new GameObject("Track");
         trackGo.transform.SetParent(transform);
-        m_trackLine = trackGo.AddComponent<LineRenderer>();
-        m_trackLine.positionCount = 5;
-        m_trackLine.SetPositions(new Vector3[]
-        {
-            new Vector3(bal.TrackLeft, bal.TrackTop, 0),
-            new Vector3(bal.TrackRight, bal.TrackTop, 0),
-            new Vector3(bal.TrackRight, bal.TrackBottom, 0),
-            new Vector3(bal.TrackLeft, bal.TrackBottom, 0),
-            new Vector3(bal.TrackLeft, bal.TrackTop, 0),
-        });
-        m_trackLine.startWidth = bal.TrackLineWidth;
-        m_trackLine.endWidth = bal.TrackLineWidth;
-        m_trackLine.material = new Material(Shader.Find("Sprites/Default"));
-        m_trackLine.startColor = new Color(0.7f, 0.7f, 0.7f);
-        m_trackLine.endColor = new Color(0.7f, 0.7f, 0.7f);
-        m_trackLine.sortingOrder = 0;
-        m_trackLine.useWorldSpace = false;
+        var sr = trackGo.AddComponent<SpriteRenderer>();
+        sr.sprite = AssetManager.Instance.TrackSprite;
+        sr.sortingOrder = 0;
+        m_trackSprite = sr;
 
+        // Scale sprite to match track dimensions
+        float trackWidth = bal.TrackRight - bal.TrackLeft;
+        float trackHeight = bal.TrackTop - bal.TrackBottom;
         float cx = (bal.TrackLeft + bal.TrackRight) / 2f;
         float cy = (bal.TrackTop + bal.TrackBottom) / 2f;
+        trackGo.transform.localPosition = new Vector3(cx, cy, 0);
+
+        // Scale: sprite is 264x130 at its native pixelsPerUnit
+        Sprite sp = sr.sprite;
+        if (sp != null)
+        {
+            float spriteW = sp.rect.width / sp.pixelsPerUnit;
+            float spriteH = sp.rect.height / sp.pixelsPerUnit;
+            trackGo.transform.localScale = new Vector3(
+                trackWidth / spriteW,
+                trackHeight / spriteH, 1f);
+        }
+        else
+        {
+            trackGo.transform.localScale = new Vector3(trackWidth, trackHeight, 1f);
+        }
+
         m_capacityText = createTextObject("CapacityText", "",
             12f, new Color(1f, 1f, 1f, 0.3f), 5, transform);
         m_capacityText.transform.localPosition = new Vector3(cx, cy, 0);
