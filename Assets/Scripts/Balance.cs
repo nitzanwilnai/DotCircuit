@@ -21,7 +21,7 @@ public class Balance
 
     // Containers
     public int NumContainerStacks = 3;
-    public int MaxContainersPerStack = 6;
+    public int MaxContainersPerStack = 24;
     public float ContainerSize = 2.0f;
     public float ContainerSpeed = 0.35f;
     public int TrackStartCapacity = 3;

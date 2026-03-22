@@ -112,7 +112,7 @@ public static class Logic
         gd.StackSize = new int[bal.NumContainerStacks];
     }
 
-    public static void StartGame(GameData gd, Balance bal)
+    public static void StartGame(GameData gd, Balance bal, int bumperCount = 0)
     {
         gd.GameTime = 0f;
         gd.GameState = GAME_STATE.PLAYING;
@@ -223,6 +223,21 @@ public static class Logic
             gd.StackContainerColor[idx] = layerColor[layer];
             gd.StackContainerCount[idx] = count;
             gd.StackSize[s]++;
+        }
+
+        // Add spare containers for bumper safety (one of each color per bumper)
+        // Distributed round-robin across stacks, placed at the bottom (pushed first)
+        for (int b = 0; b < bumperCount; b++)
+        {
+            for (int color = 0; color < numColors; color++)
+            {
+                int s = (b * numColors + color) % numCols;
+                if (gd.StackSize[s] >= bal.MaxContainersPerStack) continue;
+                int idx = s * bal.MaxContainersPerStack + gd.StackSize[s];
+                gd.StackContainerColor[idx] = color;
+                gd.StackContainerCount[idx] = count;
+                gd.StackSize[s]++;
+            }
         }
     }
 

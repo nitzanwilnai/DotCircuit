@@ -213,7 +213,7 @@ public class Game : Singleton<Game>
         saveMetaData();
 
         Balance.InitLevel(m_balance, level);
-        Logic.StartGame(m_gameData, m_balance);
+        Logic.StartGame(m_gameData, m_balance, m_metaData.BumperCount);
         m_board.Show(m_gameData, m_balance);
         if (m_gameHUD != null) m_gameHUD.Show(level);
     }
