@@ -15,8 +15,6 @@ public class LevelSelectScreen : MonoBehaviour
     // ── Cached UI references ──────────────────────────────────────────────────
     TMP_Text m_goldText;
     Button   m_navHomeButton;
-    Button   m_navLeaderboardButton;
-    Button   m_navProfileButton;
 
     // ── Level cell pool (pre-allocated) ───────────────────────────────────────
     GameObject[] m_levelCells   = new GameObject[MAX_LEVELS];
@@ -40,8 +38,6 @@ public class LevelSelectScreen : MonoBehaviour
 
     // ── Callbacks ─────────────────────────────────────────────────────────────
     public System.Action          OnNavHome;
-    public System.Action          OnNavLeaderboard;
-    public System.Action          OnNavProfile;
     public System.Action<int>     OnLevelSelected;  // passes level number (1-based)
 
     // ── Internal ──────────────────────────────────────────────────────────────
@@ -57,8 +53,6 @@ public class LevelSelectScreen : MonoBehaviour
 
         m_goldText             = guiRef.GetText("Gold");
         m_navHomeButton        = guiRef.GetButton("NavHome");
-        m_navLeaderboardButton = guiRef.GetButton("NavLeaderboard");
-        m_navProfileButton     = guiRef.GetButton("NavProfile");
 
         for (int i = 0; i < MAX_LEVELS; i++)
         {
@@ -82,9 +76,7 @@ public class LevelSelectScreen : MonoBehaviour
             }
         }
 
-        m_navHomeButton.onClick.AddListener(()        => OnNavHome?.Invoke());
-        m_navLeaderboardButton.onClick.AddListener(() => OnNavLeaderboard?.Invoke());
-        m_navProfileButton.onClick.AddListener(()     => OnNavProfile?.Invoke());
+        m_navHomeButton.onClick.AddListener(() => OnNavHome?.Invoke());
 
         gameObject.SetActive(false);
     }
