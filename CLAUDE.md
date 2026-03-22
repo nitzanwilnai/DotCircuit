@@ -2,6 +2,19 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Compilation Check
+
+Whenever you create or modify a `.cs` file, you MUST verify that your code compiles by running the command: `unity-agent-cli check`.
+
+- If it returns exit code `0`, your code is good and compilation succeeded.
+- If it returns exit code `1`, read the compiler errors in the console output, fix the C# files, and run `unity-agent-cli check` again autonomously. Do this in a loop until the compile succeeds.
+
+If you're having trouble connecting, run `unity-agent-cli doctor` for diagnostics.
+
+## Git
+
+Always `git add` and `git commit` every change.
+
 ## Project Overview
 
 DotsCollector is a Unity 6 (6000.x) 2D game using URP (Universal Render Pipeline) 2D renderer, Input System, and Unity Mathematics. The project follows the **Data-Oriented Design (DOD) architecture** from *Data-Oriented Design for Games* by Nitzan Wilnai (Manning).
