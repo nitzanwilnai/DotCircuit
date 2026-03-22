@@ -71,10 +71,49 @@ public class ScreenshotHelper : MonoBehaviour
         SaveScreenshot(Path.Combine(s_saveDir, "02_level_select.png"));
         Debug.Log("[ScreenshotHelper] Captured 02_level_select");
 
-        // 3. Gameplay
+        // 3. Gameplay — start level and tap stacks to get containers on track
         var allLSS = FindObjectsByType<LevelSelectScreen>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         if (allLSS.Length > 0 && allLSS[0].OnLevelSelected != null)
             allLSS[0].OnLevelSelected.Invoke(1);
+        yield return new WaitForSeconds(1f);
+
+        // Deploy containers onto the track by directly manipulating GameData
+        var allGames = FindObjectsByType<Game>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        if (allGames.Length > 0)
+        {
+            var gd = getGameData(allGames[0]);
+            var bal = getBalance(allGames[0]);
+            if (gd != null && bal != null)
+            {
+                // Tap each stack with a frame gap between each
+                for (int s = 0; s < 3; s++)
+                {
+                    if (gd.StackSize[s] <= 0) continue;
+                    if (gd.OnTrackCount >= gd.TrackCapacity) break;
+
+                    int topIdx = s * bal.MaxContainersPerStack + gd.StackSize[s] - 1;
+                    int color = gd.StackContainerColor[topIdx];
+                    int count = gd.StackContainerCount[topIdx];
+                    gd.StackSize[s]--;
+
+                    for (int i = 0; i < bal.MaxContainersTotal; i++)
+                    {
+                        if (gd.TrackContainerActive[i]) continue;
+                        gd.TrackContainerColor[i] = color;
+                        gd.TrackContainerCount[i] = count;
+                        gd.TrackContainerProgress[i] = bal.ContainerEntryProgress;
+                        gd.TrackContainerPrevProgress[i] = bal.ContainerEntryProgress;
+                        gd.TrackContainerActive[i] = true;
+                        gd.TrackContainerCollecting[i] = false;
+                        gd.TrackContainerBlocked[i] = false;
+                        gd.OnTrackCount++;
+                        break;
+                    }
+                    yield return new WaitForSeconds(0.3f);
+                }
+            }
+        }
+
         yield return new WaitForSeconds(2f);
         yield return new WaitForEndOfFrame();
         SaveScreenshot(Path.Combine(s_saveDir, "03_gameplay.png"));
@@ -101,6 +140,20 @@ public class ScreenshotHelper : MonoBehaviour
         {
             Debug.LogError($"[ScreenshotHelper] SaveScreenshot failed: {e}");
         }
+    }
+
+    GameData getGameData(Game game)
+    {
+        var field = typeof(Game).GetField("m_gameData",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        return field?.GetValue(game) as GameData;
+    }
+
+    Balance getBalance(Game game)
+    {
+        var field = typeof(Game).GetField("m_balance",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        return field?.GetValue(game) as Balance;
     }
 
     void WriteDone()
