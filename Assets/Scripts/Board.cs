@@ -356,26 +356,28 @@ public class Board : MonoBehaviour
             }
         }
 
-        // Stack containers
+        // Stack containers — only show top 4 from each stack
+        const int MAX_VISIBLE_PER_STACK = 4;
         for (int s = 0; s < bal.NumContainerStacks; s++)
         {
-            for (int p = 0; p < bal.ContainersPerStack; p++)
+            int stackSize = gd.StackSize[s];
+            int showStart = Mathf.Max(0, stackSize - MAX_VISIBLE_PER_STACK);
+            int visibleCount = stackSize - showStart;
+
+            for (int p = 0; p < bal.MaxContainersPerStack; p++)
             {
                 int idx = s * bal.MaxContainersPerStack + p;
-                bool active = p < gd.StackSize[s];
+                bool active = p >= showStart && p < stackSize;
                 m_stackContainerObjects[idx].SetActive(active);
                 if (active)
                 {
                     m_stackContainerSprites[idx].color = getContainerColor(gd.StackContainerColor[idx]);
                     m_stackContainerTexts[idx].text = gd.StackContainerCount[idx].ToString();
                     float x = bal.StackX[s];
-                    float y = bal.StackTopY - (gd.StackSize[s] - 1 - p) * bal.StackSpacingY;
+                    float y = bal.StackTopY - (visibleCount - 1 - (p - showStart)) * bal.StackSpacingY;
                     m_stackContainerObjects[idx].transform.localPosition = new Vector3(x, y, 0);
                 }
             }
-            // Deactivate containers beyond current level's ContainersPerStack
-            for (int p = bal.ContainersPerStack; p < bal.MaxContainersPerStack; p++)
-                m_stackContainerObjects[s * bal.MaxContainersPerStack + p].SetActive(false);
         }
 
         // Bottom dot outline rings + connector lines
