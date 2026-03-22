@@ -272,7 +272,7 @@ public static class MainMenuScreenBuilder
         containerRT.anchorMin = new Vector2(0f, 0f);
         containerRT.anchorMax = new Vector2(1f, 1f);
         containerRT.offsetMin = new Vector2(0f, 32f);
-        containerRT.offsetMax = new Vector2(0f, -250f);  // clear top bar + back button + margin
+        containerRT.offsetMax = new Vector2(0f, -320f);  // clear top bar + back button + margin
 
         VerticalLayoutGroup vlgLS = container.AddComponent<VerticalLayoutGroup>();
         vlgLS.childAlignment       = TextAnchor.UpperCenter;
