@@ -178,10 +178,7 @@ public class Board : MonoBehaviour
             m_connectorLines[c].SetActive(false);
         }
         for (int s = 0; s < m_stackTopRings.Length; s++)
-        {
             m_stackTopRings[s].SetActive(false);
-            m_tapLabels[s].gameObject.SetActive(false);
-        }
         m_overlayBgObject.SetActive(false);
         m_overlayText.gameObject.SetActive(false);
     }
@@ -408,7 +405,7 @@ public class Board : MonoBehaviour
             }
         }
 
-        // Stack top outlines + tap labels
+        // Stack top outlines
         for (int s = 0; s < bal.NumContainerStacks; s++)
         {
             if (gd.StackSize[s] > 0)
@@ -416,15 +413,10 @@ public class Board : MonoBehaviour
                 float x = bal.StackX[s];
                 m_stackTopRings[s].SetActive(true);
                 m_stackTopRings[s].transform.localPosition = new Vector3(x, bal.StackTopY, 0);
-                m_tapLabels[s].gameObject.SetActive(true);
-                float labelY = bal.StackTopY - (gd.StackSize[s] - 1) * bal.StackSpacingY
-                               - bal.ContainerSize * 0.5f - 0.4f;
-                m_tapLabels[s].transform.localPosition = new Vector3(x, labelY, 0);
             }
             else
             {
                 m_stackTopRings[s].SetActive(false);
-                m_tapLabels[s].gameObject.SetActive(false);
             }
         }
 
@@ -603,14 +595,8 @@ public class Board : MonoBehaviour
             go.SetActive(false);
         }
 
-        // Tap labels under stacks
-        m_tapLabels = new TextMeshPro[bal.NumContainerStacks];
-        for (int s = 0; s < bal.NumContainerStacks; s++)
-        {
-            m_tapLabels[s] = createTextObject("TapLabel_" + s, "TAP",
-                4f, new Color(0.29f, 0.29f, 0.42f), 1, transform);
-            m_tapLabels[s].gameObject.SetActive(false);
-        }
+        // Tap labels removed — they overlap with the powerup tray
+        m_tapLabels = new TextMeshPro[0];
     }
 
     void createOverlay()
