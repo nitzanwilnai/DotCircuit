@@ -33,7 +33,7 @@ public class Balance
     public int MaxContinuesPerLevel = 3;
 
     // Stacks
-    public float StackTopY = -2.0f;
+    public float StackTopY = -3.0f;
     public float StackSpacingY = 1.3f;
     public float StackTapRadius = 1.3f;
 

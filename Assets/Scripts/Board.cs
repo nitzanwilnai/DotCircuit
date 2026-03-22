@@ -630,7 +630,7 @@ public class Board : MonoBehaviour
         float straightLen = (bal.TrackRight - bal.TrackLeft) - 2f * r;
         float curveLen = Mathf.PI * r;
         float dist = progress * bal.TrackPerimeter;
-        float inset = 0.7f; // offset toward track center
+        float inset = 0.4f; // offset toward track center
 
         // Segment 0: Top straight (right-to-left)
         if (dist <= straightLen)
