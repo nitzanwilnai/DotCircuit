@@ -127,7 +127,7 @@ public class GameHUD : MonoBehaviour
             m_powerupCounts[i].color = hasAny ? COL_TEXT_PRIMARY : COL_TEXT_MUTED;
 
             CanvasGroup cg = m_powerupButtons[i].GetComponent<CanvasGroup>();
-            if (cg != null) cg.alpha = hasAny ? 1f : 0.35f;
+            if (cg != null) cg.alpha = 1f;
             m_powerupButtons[i].interactable = hasAny;
         }
     }

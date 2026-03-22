@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cp /Users/nitzanwilnai/Downloads/LevelCompleteScreen/Scripts/GUIRef.cs /Users/nitzanwilnai/Programming/Claude/DotsCollector/Assets/Scripts/GUIRef.cs)",
+      "Bash(cp /Users/nitzanwilnai/Downloads/LevelCompleteScreen/Scripts/LevelCompleteScreen.cs /Users/nitzanwilnai/Programming/Claude/DotsCollector/Assets/Scripts/LevelCompleteScreen.cs)",
+      "Bash(cp /Users/nitzanwilnai/Downloads/LevelCompleteScreen/Scripts/Editor/LevelCompleteScreenBuilder.cs /Users/nitzanwilnai/Programming/Claude/DotsCollector/Assets/Scripts/Editor/LevelCompleteScreenBuilder.cs)",
+      "Bash(cp /Users/nitzanwilnai/Downloads/MainMenuScreens/Scripts/MetaData.cs Assets/Scripts/MetaData.cs)",
+      "Bash(cp /Users/nitzanwilnai/Downloads/MainMenuScreens/Scripts/MainMenuScreen.cs Assets/Scripts/MainMenuScreen.cs)",
+      "Bash(cp /Users/nitzanwilnai/Downloads/MainMenuScreens/Scripts/LevelSelectScreen.cs Assets/Scripts/LevelSelectScreen.cs)",
+      "Bash(cp /Users/nitzanwilnai/Downloads/MainMenuScreens/Scripts/Editor/MainMenuScreenBuilder.cs Assets/Scripts/Editor/MainMenuScreenBuilder.cs)",
+      "Bash(cp /Users/nitzanwilnai/Downloads/GameHUD/Scripts/GameHUD.cs Assets/Scripts/GameHUD.cs)",
+      "Bash(cp /Users/nitzanwilnai/Downloads/GameHUD/Scripts/Editor/GameHUDBuilder.cs Assets/Scripts/Editor/GameHUDBuilder.cs)",
+      "Bash(cp /Users/nitzanwilnai/Downloads/StuckScreen/Scripts/StuckScreen.cs Assets/Scripts/StuckScreen.cs)",
+      "Bash(cp /Users/nitzanwilnai/Downloads/StuckScreen/Scripts/Editor/StuckScreenBuilder.cs Assets/Scripts/Editor/StuckScreenBuilder.cs)",
+      "Bash(convert -background none -density 192 container_block.svg -resize 104x64 container_block.png)",
+      "Bash(convert -background none -density 192 /Users/nitzanwilnai/Programming/Claude/DotsCollector/Assets/Sprites/UI/GameBoard/container_block.svg -resize 104x64 /Users/nitzanwilnai/Programming/Claude/DotsCollector/Assets/Sprites/UI/GameBoard/container_block.png)",
+      "Bash(identify /Users/nitzanwilnai/Programming/Claude/DotsCollector/Assets/Sprites/UI/GameBoard/track_loop.png)",
+      "Bash(python3 -c \"import cairosvg; print\\(''cairosvg available''\\)\")",
+      "Bash(pip3 install:*)",
+      "Bash(python3:*)",
+      "Bash(python3.12 -c \"import cairosvg; print\\(''''ok''''\\)\")",
+      "Bash(python3.12 -m pip install cairosvg)",
+      "Bash(python3.12 -m pip install --break-system-packages cairosvg)",
+      "Bash(python3.12 -c \"\nimport cairosvg, os\n\nbase = '/Users/nitzanwilnai/Programming/Claude/DotsCollector/Assets/Sprites/UI/GameBoard'\nsvgs = {\n    'track_loop': \\(528, 260\\),\n    'track_loop_deadlock': \\(528, 260\\),\n    'container_block': \\(104, 64\\),\n    'container_block_active': \\(104, 64\\),\n}\nfor name, \\(w, h\\) in svgs.items\\(\\):\n    svg_path = os.path.join\\(base, name + '.svg'\\)\n    png_path = os.path.join\\(base, name + '.png'\\)\n    cairosvg.svg2png\\(url=svg_path, write_to=png_path, output_width=w, output_height=h\\)\n    size = os.path.getsize\\(png_path\\)\n    print\\(f'OK {name} → {w}x{h} \\({size} bytes\\)'\\)\n\")",
+      "Bash(2)"
+    ]
+  }
+}

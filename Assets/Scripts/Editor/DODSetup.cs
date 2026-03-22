@@ -100,7 +100,7 @@ public static class DODSetup
         textGo.transform.localPosition = new Vector3(0, 0, -0.01f);
         var tmp = textGo.AddComponent<TextMeshPro>();
         tmp.text = "";
-        tmp.fontSize = 6f;
+        tmp.fontSize = 3f;
         tmp.color = Color.black;
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.sortingOrder = 3;

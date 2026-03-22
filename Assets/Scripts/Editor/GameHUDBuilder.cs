@@ -60,8 +60,8 @@ public static class GameHUDBuilder
         topHLG.childForceExpandHeight = false;
         topHLG.spacing = 0f;
 
-        // Gold pill
-        GameObject goldPill = createPill(topBar, "GoldPill", 250f, 94f);
+        // Gold pill (same preferredWidth as pause button area to center the level badge)
+        GameObject goldPill = createPill(topBar, "GoldPill", 200f, 94f);
         HorizontalLayoutGroup gpHLG = goldPill.AddComponent<HorizontalLayoutGroup>();
         gpHLG.padding              = new RectOffset(22, 33, 0, 0);
         gpHLG.spacing              = 14f;
@@ -91,9 +91,20 @@ public static class GameHUDBuilder
 
         createFlexSpacer(topBar);
 
-        // Pause button
+        // Pause button wrapper (matches gold pill width to center level badge)
+        GameObject pauseWrap = new GameObject("PauseWrap");
+        pauseWrap.transform.SetParent(topBar.transform, false);
+        HorizontalLayoutGroup pwHLG = pauseWrap.AddComponent<HorizontalLayoutGroup>();
+        pwHLG.childAlignment = TextAnchor.MiddleRight;
+        pwHLG.childControlWidth = false;
+        pwHLG.childControlHeight = false;
+        LayoutElement pwLE = pauseWrap.AddComponent<LayoutElement>();
+        pwLE.preferredWidth = 200f; pwLE.minWidth = 200f;
+        pwLE.preferredHeight = 94f;
+        pwLE.flexibleWidth = 0f;
+
         GameObject pauseBtn = new GameObject("PauseButton");
-        pauseBtn.transform.SetParent(topBar.transform, false);
+        pauseBtn.transform.SetParent(pauseWrap.transform, false);
         pauseBtn.AddComponent<Image>().sprite = loadSprite("hud_pause_btn");
         pauseBtn.GetComponent<Image>().color = COL_WHITE;
         Button pauseBtnComp = pauseBtn.AddComponent<Button>();
