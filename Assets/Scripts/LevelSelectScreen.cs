@@ -115,8 +115,9 @@ public class LevelSelectScreen : MonoBehaviour
                     m_cellStars[i][s].sprite = (s < stars) ? m_starFilledSprite : m_starEmptySprite;
             }
 
-            // Lock icon
+            // Lock icon — hide number when locked to prevent overlap
             m_lockIcons[i].SetActive(!isUnlocked);
+            m_levelNumbers[i].gameObject.SetActive(isUnlocked);
 
             // Button interactability
             Button btn = m_levelCells[i].GetComponent<Button>();

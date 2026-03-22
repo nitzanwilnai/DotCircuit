@@ -3,15 +3,20 @@ using UnityEngine;
 using UnityEditor;
 using System.IO;
 
+/// <summary>
+/// Writes a flag file, enters Play mode. ScreenshotHelper reads the flag
+/// via RuntimeInitializeOnLoadMethod and captures screenshots.
+/// Polls for .done file, then exits Play mode.
+/// </summary>
 [InitializeOnLoad]
 public static class PlayModeScreenshot
 {
-    const string PREF_KEY = "PlayModeScreenshot_Pending";
     const string DONE_FILE = "screenshot.done";
+    const string FLAG_FILE = "capture.flag";
+    const string PREF_WAITING = "PlayModeScreenshot_Waiting";
+
     static int frameCount;
-    static string savePath;
     static string doneFilePath;
-    static bool helperSpawned;
 
     static PlayModeScreenshot()
     {
@@ -20,63 +25,58 @@ public static class PlayModeScreenshot
 
     public static void CaptureOnNextPlay()
     {
-        string dir = Path.Combine(Application.dataPath, "..", "Screenshots");
+        WriteFlagAndEnter(false);
+    }
+
+    public static void CaptureAllScreens()
+    {
+        WriteFlagAndEnter(true);
+    }
+
+    static void WriteFlagAndEnter(bool all)
+    {
+        string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Screenshots"));
         Directory.CreateDirectory(dir);
 
-        string path = Path.GetFullPath(Path.Combine(dir, "screenshot.png"));
-        string donePath = Path.GetFullPath(Path.Combine(dir, DONE_FILE));
-
-        // Clean up old files
+        string donePath = Path.Combine(dir, DONE_FILE);
         if (File.Exists(donePath)) File.Delete(donePath);
 
-        EditorPrefs.SetBool(PREF_KEY, true);
-        EditorPrefs.SetString(PREF_KEY + "_Path", path);
-        EditorPrefs.SetString(PREF_KEY + "_Done", donePath);
+        // Write flag file that ScreenshotHelper reads at runtime
+        string flagPath = Path.Combine(dir, FLAG_FILE);
+        File.WriteAllText(flagPath, $"{dir}\n{donePath}\n{(all ? "all" : "single")}");
+
+        EditorPrefs.SetBool(PREF_WAITING, true);
+        EditorPrefs.SetString(PREF_WAITING + "_Done", donePath);
         EditorApplication.EnterPlaymode();
     }
 
     static void OnPlayModeChanged(PlayModeStateChange state)
     {
-        Debug.Log($"[PlayModeScreenshot] PlayModeStateChanged: {state}, flag={EditorPrefs.GetBool(PREF_KEY, false)}");
-        if (state == PlayModeStateChange.EnteredPlayMode && EditorPrefs.GetBool(PREF_KEY, false))
+        if (state == PlayModeStateChange.EnteredPlayMode && EditorPrefs.GetBool(PREF_WAITING, false))
         {
-            savePath = EditorPrefs.GetString(PREF_KEY + "_Path", "");
-            doneFilePath = EditorPrefs.GetString(PREF_KEY + "_Done", "");
-            EditorPrefs.DeleteKey(PREF_KEY);
-            EditorPrefs.DeleteKey(PREF_KEY + "_Path");
-            EditorPrefs.DeleteKey(PREF_KEY + "_Done");
+            doneFilePath = EditorPrefs.GetString(PREF_WAITING + "_Done", "");
+            EditorPrefs.DeleteKey(PREF_WAITING);
+            EditorPrefs.DeleteKey(PREF_WAITING + "_Done");
             frameCount = 0;
-            helperSpawned = false;
-            EditorApplication.update += Tick;
+            EditorApplication.update += PollForDone;
         }
     }
 
-    static void Tick()
+    static void PollForDone()
     {
         frameCount++;
 
-        // Wait for game to initialize
-        if (frameCount < 120) return;
+        // Don't check too early
+        if (frameCount < 30) return;
 
-        // Spawn the runtime helper once
-        if (!helperSpawned)
-        {
-            helperSpawned = true;
-            var go = new GameObject("ScreenshotHelper");
-            var helper = go.AddComponent<ScreenshotHelper>();
-            helper.savePath = savePath;
-            helper.doneFilePath = doneFilePath;
-            Debug.Log("[PlayModeScreenshot] ScreenshotHelper spawned.");
-            return;
-        }
+        // Check every ~0.5 seconds
+        if (frameCount % 30 != 0) return;
 
-        // Poll for the done marker file
         if (!File.Exists(doneFilePath)) return;
 
-        // Screenshot saved — clean up and exit
-        EditorApplication.update -= Tick;
+        EditorApplication.update -= PollForDone;
         File.Delete(doneFilePath);
-        Debug.Log($"[PlayModeScreenshot] Screenshot saved. Exiting Play mode.");
+        Debug.Log("[PlayModeScreenshot] Done. Exiting Play mode.");
         EditorApplication.ExitPlaymode();
     }
 }

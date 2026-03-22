@@ -3,43 +3,109 @@ using System.IO;
 using System.Collections;
 
 /// <summary>
-/// Runtime helper that captures a screenshot at end of frame.
-/// Writes a .done marker file when complete so the editor script can detect it.
+/// Runtime screenshot helper. Auto-starts via RuntimeInitializeOnLoadMethod
+/// when a screenshot flag exists. Captures after game initializes.
 /// </summary>
 public class ScreenshotHelper : MonoBehaviour
 {
-    public string savePath;
-    public string doneFilePath;
+    static string s_saveDir;
+    static string s_doneFile;
+    static bool s_captureAll;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void AutoStart()
+    {
+        // Check for screenshot flag file
+        string flagPath = Path.Combine(Application.dataPath, "..", "Screenshots", "capture.flag");
+        if (!File.Exists(flagPath)) return;
+
+        string[] lines = File.ReadAllLines(flagPath);
+        File.Delete(flagPath);
+
+        if (lines.Length < 3) return;
+
+        s_saveDir = lines[0];
+        s_doneFile = lines[1];
+        s_captureAll = lines[2] == "all";
+
+        Debug.Log($"[ScreenshotHelper] AutoStart: dir={s_saveDir} all={s_captureAll}");
+
+        var go = new GameObject("ScreenshotHelper");
+        DontDestroyOnLoad(go);
+        go.AddComponent<ScreenshotHelper>();
+    }
 
     void Start()
     {
-        Debug.Log("[ScreenshotHelper] Starting capture coroutine...");
-        StartCoroutine(CaptureEndOfFrame());
+        Debug.Log("[ScreenshotHelper] Start — beginning capture coroutine");
+        StartCoroutine(s_captureAll ? CaptureAllScreens() : CaptureSingle());
     }
 
-    IEnumerator CaptureEndOfFrame()
+    IEnumerator CaptureSingle()
     {
-        // Wait several frames to ensure full render including UI overlays
-        for (int i = 0; i < 5; i++)
-            yield return new WaitForEndOfFrame();
+        // Wait for game to fully initialize
+        yield return new WaitForSeconds(2f);
+        yield return new WaitForEndOfFrame();
 
-        int w = Screen.width;
-        int h = Screen.height;
-        Debug.Log($"[ScreenshotHelper] Capturing {w}x{h}...");
-
-        Texture2D tex = new Texture2D(w, h, TextureFormat.RGB24, false);
-        tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
-        tex.Apply();
-
-        byte[] bytes = tex.EncodeToPNG();
-        File.WriteAllBytes(savePath, bytes);
-        Debug.Log($"[ScreenshotHelper] Saved {bytes.Length} bytes to {savePath}");
-
-        // Write marker file
-        if (!string.IsNullOrEmpty(doneFilePath))
-            File.WriteAllText(doneFilePath, "done");
-
-        Destroy(tex);
+        SaveScreenshot(Path.Combine(s_saveDir, "screenshot.png"));
+        WriteDone();
         Destroy(gameObject);
+    }
+
+    IEnumerator CaptureAllScreens()
+    {
+        // Wait for game to fully initialize
+        yield return new WaitForSeconds(2f);
+
+        // 1. Main Menu
+        yield return new WaitForEndOfFrame();
+        SaveScreenshot(Path.Combine(s_saveDir, "01_main_menu.png"));
+        Debug.Log("[ScreenshotHelper] Captured 01_main_menu");
+
+        // 2. Level Select
+        var allMMS = FindObjectsByType<MainMenuScreen>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        if (allMMS.Length > 0 && allMMS[0].OnContinue != null)
+            allMMS[0].OnContinue.Invoke();
+        yield return new WaitForSeconds(1f);
+        yield return new WaitForEndOfFrame();
+        SaveScreenshot(Path.Combine(s_saveDir, "02_level_select.png"));
+        Debug.Log("[ScreenshotHelper] Captured 02_level_select");
+
+        // 3. Gameplay
+        var allLSS = FindObjectsByType<LevelSelectScreen>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        if (allLSS.Length > 0 && allLSS[0].OnLevelSelected != null)
+            allLSS[0].OnLevelSelected.Invoke(1);
+        yield return new WaitForSeconds(2f);
+        yield return new WaitForEndOfFrame();
+        SaveScreenshot(Path.Combine(s_saveDir, "03_gameplay.png"));
+        Debug.Log("[ScreenshotHelper] Captured 03_gameplay");
+
+        WriteDone();
+        Destroy(gameObject);
+    }
+
+    void SaveScreenshot(string path)
+    {
+        try
+        {
+            int w = Screen.width;
+            int h = Screen.height;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            tex.Apply();
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Debug.Log($"[ScreenshotHelper] Saved {w}x{h} to {path}");
+            Destroy(tex);
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError($"[ScreenshotHelper] SaveScreenshot failed: {e}");
+        }
+    }
+
+    void WriteDone()
+    {
+        if (!string.IsNullOrEmpty(s_doneFile))
+            File.WriteAllText(s_doneFile, "done");
     }
 }
