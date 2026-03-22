@@ -249,7 +249,7 @@ public class Game : Singleton<Game>
         m_metaData.CurrentLevel         = PlayerPrefs.GetInt(SAVE_KEY_LEVEL, 1);
         m_metaData.HighestUnlockedLevel = PlayerPrefs.GetInt("HighestLevel", 1);
         m_metaData.TotalGold            = PlayerPrefs.GetInt(SAVE_KEY_GOLD, 0);
-        m_metaData.BumperCount          = PlayerPrefs.GetInt("Bumpers", 3);
+        m_metaData.BumperCount          = PlayerPrefs.GetInt("Bumpers", 1);
         m_metaData.WildcardCount        = PlayerPrefs.GetInt("Wildcards", 2);
         m_metaData.BombCount            = PlayerPrefs.GetInt("Bombs", 1);
 

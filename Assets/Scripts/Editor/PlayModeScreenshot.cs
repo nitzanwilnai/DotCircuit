@@ -45,6 +45,10 @@ public static class PlayModeScreenshot
         string flagPath = Path.Combine(dir, FLAG_FILE);
         File.WriteAllText(flagPath, $"{dir}\n{donePath}\n{(all ? "all" : "single")}");
 
+        // Ensure Unity runs in background so screenshots work without focus
+        Application.runInBackground = true;
+        PlayerSettings.runInBackground = true;
+
         EditorPrefs.SetBool(PREF_WAITING, true);
         EditorPrefs.SetString(PREF_WAITING + "_Done", donePath);
         EditorApplication.EnterPlaymode();

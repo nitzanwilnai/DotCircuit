@@ -134,7 +134,7 @@ public class Board : MonoBehaviour
                 m_stackContainerObjects[idx].SetActive(active);
                 if (active)
                 {
-                    m_stackContainerSprites[idx].color = COLORS[gd.StackContainerColor[idx]];
+                    m_stackContainerSprites[idx].color = getContainerColor(gd.StackContainerColor[idx]);
                     m_stackContainerTexts[idx].text = gd.StackContainerCount[idx].ToString();
                     float x = bal.StackX[s];
                     float y = bal.StackTopY - (gd.StackSize[s] - 1 - p) * bal.StackSpacingY;
@@ -366,7 +366,7 @@ public class Board : MonoBehaviour
                 m_stackContainerObjects[idx].SetActive(active);
                 if (active)
                 {
-                    m_stackContainerSprites[idx].color = COLORS[gd.StackContainerColor[idx]];
+                    m_stackContainerSprites[idx].color = getContainerColor(gd.StackContainerColor[idx]);
                     m_stackContainerTexts[idx].text = gd.StackContainerCount[idx].ToString();
                     float x = bal.StackX[s];
                     float y = bal.StackTopY - (gd.StackSize[s] - 1 - p) * bal.StackSpacingY;

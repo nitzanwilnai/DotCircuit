@@ -216,17 +216,7 @@ public static class Logic
         for (int s = 0; s < numCols; s++)
             gd.StackSize[s] = 0;
 
-        for (int layer = totalContainers - 1; layer >= 0; layer--)
-        {
-            int s = (layer / numColors + layer % numColors) % numCols;
-            int idx = s * bal.MaxContainersPerStack + gd.StackSize[s];
-            gd.StackContainerColor[idx] = layerColor[layer];
-            gd.StackContainerCount[idx] = count;
-            gd.StackSize[s]++;
-        }
-
-        // Add spare containers for bumper safety (one of each color per bumper)
-        // Distributed round-robin across stacks, placed at the bottom (pushed first)
+        // Push spare containers first (they go at the bottom of the stack visually)
         for (int b = 0; b < bumperCount; b++)
         {
             for (int color = 0; color < numColors; color++)
@@ -238,6 +228,16 @@ public static class Logic
                 gd.StackContainerCount[idx] = count;
                 gd.StackSize[s]++;
             }
+        }
+
+        // Push normal gameplay containers on top (played first)
+        for (int layer = totalContainers - 1; layer >= 0; layer--)
+        {
+            int s = (layer / numColors + layer % numColors) % numCols;
+            int idx = s * bal.MaxContainersPerStack + gd.StackSize[s];
+            gd.StackContainerColor[idx] = layerColor[layer];
+            gd.StackContainerCount[idx] = count;
+            gd.StackSize[s]++;
         }
     }
 
