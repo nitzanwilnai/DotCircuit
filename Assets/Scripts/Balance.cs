@@ -22,7 +22,7 @@ public class Balance
     // Containers
     public int NumContainerStacks = 3;
     public int MaxContainersPerStack = 6;
-    public float ContainerSize = 0.9f;
+    public float ContainerSize = 2.0f;
     public float ContainerSpeed = 0.35f;
     public int TrackStartCapacity = 3;
     public float CollectInterval = 0.06f;
@@ -34,7 +34,7 @@ public class Balance
 
     // Stacks
     public float StackTopY = -3.5f;
-    public float StackSpacingY = 0.95f;
+    public float StackSpacingY = 1.6f;
     public float StackTapRadius = 1.3f;
 
     // Level config
@@ -58,28 +58,40 @@ public class Balance
     {
         float trackWidth = bal.TrackRight - bal.TrackLeft;
         float trackHeight = bal.TrackTop - bal.TrackBottom;
-        bal.TrackPerimeter = 2f * (trackWidth + trackHeight);
+        float r = trackHeight / 2f;
+        float straightLen = trackWidth - 2f * r;
+        float curveLen = Mathf.PI * r;
+        bal.TrackPerimeter = 2f * straightLen + 2f * curveLen;
         bal.MaxContainersTotal = bal.NumContainerStacks * bal.MaxContainersPerStack;
 
+        // Dot columns evenly spaced within the top straight portion
         bal.DotColumnX = new float[bal.NumDotColumns];
-        float spacing = trackWidth / (bal.NumDotColumns + 1);
+        float straightLeft = bal.TrackLeft + r;
+        float straightRight = bal.TrackRight - r;
+        float colSpacing = (straightRight - straightLeft) / (bal.NumDotColumns + 1);
         for (int i = 0; i < bal.NumDotColumns; i++)
-            bal.DotColumnX[i] = bal.TrackLeft + spacing * (i + 1);
+            bal.DotColumnX[i] = straightLeft + colSpacing * (i + 1);
 
+        // Stack X — wider spacing than dot columns to avoid container overlap
         bal.StackX = new float[bal.NumContainerStacks];
+        float stackTotalWidth = bal.NumContainerStacks * bal.ContainerSize
+                                + (bal.NumContainerStacks - 1) * 0.5f;
+        float stackStartX = -stackTotalWidth / 2f + bal.ContainerSize / 2f;
         for (int i = 0; i < bal.NumContainerStacks; i++)
-            bal.StackX[i] = bal.DotColumnX[i];
+            bal.StackX[i] = stackStartX + i * (bal.ContainerSize + 0.5f);
 
+        // Column progress thresholds on top straight (right-to-left)
         bal.ColumnTrackProgress = new float[bal.NumDotColumns];
         for (int i = 0; i < bal.NumDotColumns; i++)
         {
-            float distFromTR = bal.TrackRight - bal.DotColumnX[i];
-            bal.ColumnTrackProgress[i] = distFromTR / bal.TrackPerimeter;
+            float distFromStart = (bal.TrackRight - r) - bal.DotColumnX[i];
+            bal.ColumnTrackProgress[i] = distFromStart / bal.TrackPerimeter;
         }
 
-        float bottomStartProgress = (trackWidth + trackHeight) / bal.TrackPerimeter;
-        float bottomEndProgress = (trackWidth + trackHeight + trackWidth) / bal.TrackPerimeter;
-        bal.ContainerEntryProgress = (bottomStartProgress + bottomEndProgress) / 2f;
+        // Container entry at mid-bottom straight
+        float bottomStart = (straightLen + curveLen) / bal.TrackPerimeter;
+        float bottomEnd = (2f * straightLen + curveLen) / bal.TrackPerimeter;
+        bal.ContainerEntryProgress = (bottomStart + bottomEnd) / 2f;
     }
 
     // Per-level init

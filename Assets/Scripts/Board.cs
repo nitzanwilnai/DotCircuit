@@ -52,6 +52,8 @@ public class Board : MonoBehaviour
 
     Camera m_camera;
     Sprite m_squareSprite;
+    Sprite m_ringSprite;
+    Sprite m_rectRingSprite;
 
     static readonly Color[] COLORS =
     {
@@ -67,6 +69,8 @@ public class Board : MonoBehaviour
     {
         m_camera = cam;
         m_squareSprite = createSquareSprite();
+        m_ringSprite = createRingSprite();
+        m_rectRingSprite = createRoundedRectRingSprite();
 
         m_dotColumnSlideY = new float[bal.NumDotColumns];
         m_prevDotColumnCount = new int[bal.NumDotColumns];
@@ -545,17 +549,18 @@ public class Board : MonoBehaviour
 
     void createBoardExtras(Balance bal)
     {
-        // Bottom dot outline rings — white circle at 30% opacity, slightly larger than dot
+        // Bottom dot outline rings — white ring at 30% opacity around bottom dot
         m_bottomDotRings = new GameObject[bal.NumDotColumns];
         for (int c = 0; c < bal.NumDotColumns; c++)
         {
-            var go = AssetManager.Instance.GetDotObject(transform);
-            go.name = "BottomRing_" + c;
-            float ringSize = bal.DotSize + 0.15f;
+            var go = new GameObject("BottomRing_" + c);
+            go.transform.SetParent(transform);
+            float ringSize = bal.DotSize + 0.2f;
             go.transform.localScale = new Vector3(ringSize, ringSize, 1f);
-            var sr = go.GetComponent<SpriteRenderer>();
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = m_ringSprite;
             sr.color = new Color(1f, 1f, 1f, 0.3f);
-            sr.sortingOrder = 0;
+            sr.sortingOrder = 2;
             m_bottomDotRings[c] = go;
             go.SetActive(false);
         }
@@ -581,12 +586,11 @@ public class Board : MonoBehaviour
             var go = new GameObject("StackRing_" + s);
             go.transform.SetParent(transform);
             var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = m_squareSprite;
+            sr.sprite = m_rectRingSprite;
             sr.color = new Color(1f, 1f, 1f, 0.22f);
-            sr.sortingOrder = 1;
-            go.transform.localScale = new Vector3(
-                bal.ContainerSize + 0.12f,
-                bal.ContainerSize * 0.6f + 0.12f, 1f);
+            sr.sortingOrder = 3;
+            float ringSize = bal.ContainerSize + 0.15f;
+            go.transform.localScale = new Vector3(ringSize, ringSize, 1f);
             m_stackTopRings[s] = go;
             go.SetActive(false);
         }
@@ -624,41 +628,52 @@ public class Board : MonoBehaviour
 
     Vector3 getTrackPosition(float progress, Balance bal)
     {
-        float topLen = bal.TrackRight - bal.TrackLeft;
-        float sideLen = bal.TrackTop - bal.TrackBottom;
+        float trackHeight = bal.TrackTop - bal.TrackBottom;
+        float r = trackHeight / 2f;
+        float cy = (bal.TrackTop + bal.TrackBottom) / 2f;
+        float straightLen = (bal.TrackRight - bal.TrackLeft) - 2f * r;
+        float curveLen = Mathf.PI * r;
         float dist = progress * bal.TrackPerimeter;
 
-        if (dist <= topLen)
+        // Segment 0: Top straight (right-to-left)
+        if (dist <= straightLen)
         {
-            float t = dist / topLen;
+            float t = dist / straightLen;
             return new Vector3(
-                Mathf.Lerp(bal.TrackRight, bal.TrackLeft, t),
+                Mathf.Lerp(bal.TrackRight - r, bal.TrackLeft + r, t),
                 bal.TrackTop, 0);
         }
-        dist -= topLen;
+        dist -= straightLen;
 
-        if (dist <= sideLen)
+        // Segment 1: Left semicircle (top-to-bottom, clockwise)
+        if (dist <= curveLen)
         {
-            float t = dist / sideLen;
+            float t = dist / curveLen;
+            float angle = Mathf.PI / 2f + t * Mathf.PI;
+            float cx = bal.TrackLeft + r;
             return new Vector3(
-                bal.TrackLeft,
-                Mathf.Lerp(bal.TrackTop, bal.TrackBottom, t), 0);
+                cx + r * Mathf.Cos(angle),
+                cy + r * Mathf.Sin(angle), 0);
         }
-        dist -= sideLen;
+        dist -= curveLen;
 
-        if (dist <= topLen)
+        // Segment 2: Bottom straight (left-to-right)
+        if (dist <= straightLen)
         {
-            float t = dist / topLen;
+            float t = dist / straightLen;
             return new Vector3(
-                Mathf.Lerp(bal.TrackLeft, bal.TrackRight, t),
+                Mathf.Lerp(bal.TrackLeft + r, bal.TrackRight - r, t),
                 bal.TrackBottom, 0);
         }
-        dist -= topLen;
+        dist -= straightLen;
 
-        float t4 = Mathf.Clamp01(dist / sideLen);
+        // Segment 3: Right semicircle (bottom-to-top, clockwise)
+        float t4 = Mathf.Clamp01(dist / curveLen);
+        float angle4 = -Mathf.PI / 2f + t4 * Mathf.PI;
+        float cx4 = bal.TrackRight - r;
         return new Vector3(
-            bal.TrackRight,
-            Mathf.Lerp(bal.TrackBottom, bal.TrackTop, t4), 0);
+            cx4 + r * Mathf.Cos(angle4),
+            cy + r * Mathf.Sin(angle4), 0);
     }
 
     Sprite createSquareSprite()
@@ -669,6 +684,64 @@ public class Board : MonoBehaviour
         tex.SetPixels(pixels);
         tex.Apply();
         return Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4);
+    }
+
+    Sprite createRoundedRectRingSprite()
+    {
+        int w = 104, h = 64;
+        float rx = 16f; // corner radius in pixels
+        float strokeW = 3f;
+        var tex = new Texture2D(w, h);
+        tex.filterMode = FilterMode.Bilinear;
+
+        for (int py = 0; py < h; py++)
+        {
+            for (int px = 0; px < w; px++)
+            {
+                // Signed distance to rounded rectangle border
+                float x = px + 0.5f;
+                float y = py + 0.5f;
+                float hw = w / 2f, hh = h / 2f;
+                float dx = Mathf.Abs(x - hw) - (hw - rx);
+                float dy = Mathf.Abs(y - hh) - (hh - rx);
+                float outside;
+                if (dx > 0 && dy > 0)
+                    outside = Mathf.Sqrt(dx * dx + dy * dy) - rx;
+                else
+                    outside = Mathf.Max(dx, dy) - rx; // inside flat edges
+                // Map: negative = inside, positive = outside. Border at 0.
+                float dist = Mathf.Abs(outside) - strokeW * 0.5f;
+                float alpha = Mathf.Clamp01(1f - dist);
+                tex.SetPixel(px, py, new Color(1f, 1f, 1f, alpha));
+            }
+        }
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), w);
+    }
+
+    Sprite createRingSprite()
+    {
+        int size = 64;
+        var tex = new Texture2D(size, size);
+        tex.filterMode = FilterMode.Bilinear;
+        float center = size / 2f;
+        float outerR = center - 1f;
+        float innerR = outerR - 3f;
+        float outerRSq = outerR * outerR;
+        float innerRSq = innerR * innerR;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float dx = x - center + 0.5f;
+                float dy = y - center + 0.5f;
+                float distSq = dx * dx + dy * dy;
+                bool inRing = distSq <= outerRSq && distSq >= innerRSq;
+                tex.SetPixel(x, y, inRing ? Color.white : Color.clear);
+            }
+        }
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
     }
 
     TextMeshPro createTextObject(string name, string text, float fontSize,
