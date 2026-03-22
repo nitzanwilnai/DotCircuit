@@ -324,13 +324,16 @@ public static class MainMenuScreenBuilder
             // Lock icon
             GameObject lockGO = new GameObject($"LevelLock_{levelNum}");
             lockGO.transform.SetParent(cell.transform, false);
-            lockGO.AddComponent<Image>().sprite = loadSprite("icon_lock");
-            lockGO.GetComponent<Image>().color = COL_TEXT_MUTED;
+            Image lockImg = lockGO.AddComponent<Image>();
+            lockImg.sprite = loadSprite("icon_lock");
+            lockImg.color = COL_TEXT_MUTED;
+            lockImg.preserveAspect = true;
             lockGO.GetComponent<RectTransform>().sizeDelta = new Vector2(30f, 30f);
             LayoutElement lockLE = lockGO.AddComponent<LayoutElement>();
             lockLE.preferredHeight = 30f;
             lockLE.preferredWidth = 30f;
             lockLE.minWidth = 30f;
+            lockLE.flexibleWidth = 0f;
             lockGO.SetActive(false);
 
             // Level number
