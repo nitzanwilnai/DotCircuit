@@ -93,12 +93,14 @@ public static class MainMenuScreenBuilder
 
         GameObject dotRow = createHorizontalContainer(hero, "DotRow", 17f, 56f);
         dotRow.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+        Sprite circleSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Circle.png");
         string[] dotColors = { "#E05585", "#F5C842", "#4FA3E0", "#3DBF8A", "#D45A30", "#9B6BDE" };
         foreach (string hex in dotColors)
         {
             GameObject dot = new GameObject("Dot");
             dot.transform.SetParent(dotRow.transform, false);
             Image img = dot.AddComponent<Image>();
+            if (circleSprite != null) img.sprite = circleSprite;
             ColorUtility.TryParseHtmlString(hex, out Color c);
             img.color = c;
             dot.GetComponent<RectTransform>().sizeDelta = new Vector2(33f, 33f);
@@ -107,8 +109,10 @@ public static class MainMenuScreenBuilder
             le.minWidth = 33f; le.minHeight = 33f;
         }
 
-        createText(hero, "GameTitle",    "Dot Drop",      78f, FontStyles.Bold,   COL_TEXT_PRIMARY, 110f);
-        createText(hero, "GameSubtitle", "Sort · Clear · Win",  33f, FontStyles.Normal, COL_TEXT_MUTED,   56f);
+        TMP_Text titleText = createText(hero, "GameTitle",    "Dot Drop",      78f, FontStyles.Bold,   COL_TEXT_PRIMARY, 110f);
+        titleText.alignment = TextAlignmentOptions.Center;
+        TMP_Text subtitleText = createText(hero, "GameSubtitle", "Sort · Clear · Win",  33f, FontStyles.Normal, COL_TEXT_MUTED,   56f);
+        subtitleText.alignment = TextAlignmentOptions.Center;
 
         addSpacer(container, 22f);
 
@@ -225,7 +229,12 @@ public static class MainMenuScreenBuilder
         guiRef.EditorAddButton("NavLeaderboard", navLeaderboard);
         guiRef.EditorAddButton("NavProfile",     navProfile);
 
-        root.AddComponent<MainMenuScreen>();
+        MainMenuScreen mms = root.AddComponent<MainMenuScreen>();
+        // Assign star sprites via SerializedObject
+        var mmsSO = new SerializedObject(mms);
+        mmsSO.FindProperty("m_starFilledSprite").objectReferenceValue = loadSprite("star_filled");
+        mmsSO.FindProperty("m_starEmptySprite").objectReferenceValue = loadSprite("star_empty");
+        mmsSO.ApplyModifiedProperties();
         savePrefab(root, "MainMenuScreen");
     }
 
@@ -358,7 +367,14 @@ public static class MainMenuScreenBuilder
         guiRef.EditorAddButton("NavLeaderboard", navLeaderboardLS);
         guiRef.EditorAddButton("NavProfile",     navProfileLS);
 
-        root.AddComponent<LevelSelectScreen>();
+        LevelSelectScreen lss = root.AddComponent<LevelSelectScreen>();
+        var lssSO = new SerializedObject(lss);
+        lssSO.FindProperty("m_starFilledSprite").objectReferenceValue = loadSprite("star_filled");
+        lssSO.FindProperty("m_starEmptySprite").objectReferenceValue = loadSprite("star_empty");
+        lssSO.FindProperty("m_cellNormalSprite").objectReferenceValue = loadSprite("level_cell_normal");
+        lssSO.FindProperty("m_cellCurrentSprite").objectReferenceValue = loadSprite("level_cell_current");
+        lssSO.FindProperty("m_lockSprite").objectReferenceValue = loadSprite("icon_lock");
+        lssSO.ApplyModifiedProperties();
         savePrefab(root, "LevelSelectScreen");
     }
 
@@ -585,12 +601,14 @@ public static class MainMenuScreenBuilder
         vlg.spacing               = 8f;
         vlg.childControlWidth     = true;
         vlg.childControlHeight    = false;
-        vlg.childForceExpandWidth = true;
+        vlg.childForceExpandWidth = false;
         LayoutElement le = chip.AddComponent<LayoutElement>();
         le.flexibleWidth   = 1f;
         le.preferredHeight = 220f;
 
-        createImageSlot(chip, $"{name}Icon", 72f, 72f, spriteName);
+        Image iconImg = createImageSlot(chip, $"{name}Icon", 72f, 72f, spriteName);
+        iconImg.preserveAspect = true;
+        iconImg.GetComponent<LayoutElement>().flexibleWidth = 0f;
         TMP_Text countText = createText(chip, $"{name}Count", countStr, 30f, FontStyles.Bold, accent, 39f);
         countText.alignment = TextAlignmentOptions.Center;
         TMP_Text labelText = createText(chip, $"{name}Label", labelStr, 28f, FontStyles.Normal, accent, 33f);

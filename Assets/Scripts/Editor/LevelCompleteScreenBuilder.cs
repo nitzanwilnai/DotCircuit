@@ -174,7 +174,13 @@ public static class LevelCompleteScreenBuilder
         guiRef.EditorAddButton("Menu",        menuButton);
         guiRef.EditorAddButton("WatchAd",     adButtonComp);
 
-        root.AddComponent<LevelCompleteScreen>();
+        LevelCompleteScreen lcs = root.AddComponent<LevelCompleteScreen>();
+        var lcsSO = new SerializedObject(lcs);
+        lcsSO.FindProperty("m_starFilledSprite").objectReferenceValue =
+            loadSpriteAsset("star_filled");
+        lcsSO.FindProperty("m_starEmptySprite").objectReferenceValue =
+            loadSpriteAsset("star_empty");
+        lcsSO.ApplyModifiedProperties();
 
         bool success;
         PrefabUtility.SaveAsPrefabAsset(root, PREFAB_PATH, out success);
@@ -335,12 +341,20 @@ public static class LevelCompleteScreenBuilder
         rt.offsetMax = Vector2.zero;
     }
 
-    static void loadSprite(Image target, string spriteName)
+    static Sprite loadSpriteAsset(string spriteName)
     {
         string path = SPRITE_PATH + spriteName + ".png";
         Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        if (sprite == null)
+            Debug.LogWarning($"[LevelCompleteScreenBuilder] Sprite not found at {path}.");
+        return sprite;
+    }
+
+    static void loadSprite(Image target, string spriteName)
+    {
+        Sprite sprite = loadSpriteAsset(spriteName);
         if (sprite != null) target.sprite = sprite;
-        else Debug.LogWarning($"[LevelCompleteScreenBuilder] Sprite not found at {path}.");
+        else Debug.LogWarning($"[LevelCompleteScreenBuilder] Sprite not found: {spriteName}.");
     }
 }
 #endif
