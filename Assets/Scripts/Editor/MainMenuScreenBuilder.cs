@@ -73,7 +73,7 @@ public static class MainMenuScreenBuilder
         RectTransform containerRT = container.AddComponent<RectTransform>();
         containerRT.anchorMin = new Vector2(0f, 0f);
         containerRT.anchorMax = new Vector2(1f, 1f);
-        containerRT.offsetMin = new Vector2(0f, 180f);  // above bottom nav
+        containerRT.offsetMin = new Vector2(0f, 32f);   // small bottom margin
         containerRT.offsetMax = new Vector2(0f, -150f);  // below top bar
 
         VerticalLayoutGroup vlg = container.AddComponent<VerticalLayoutGroup>();
@@ -188,18 +188,7 @@ public static class MainMenuScreenBuilder
         // ── Buttons ─────────────────────────────────────────────────────────
         addSpacer(container, 32f);
         Button playButton     = createWideButton(container, "Play",     "Play",              COL_PURPLE, COL_TEXT_PRIMARY, 155f);
-        Button continueButton = createWideButton(container, "Continue", "Continue level 1",  COL_PANEL,  COL_TEXT_PRIMARY, 133f, true);
-
-        // ── Bottom nav (anchored to bottom of root, full width) ─────────────
-        GameObject navRow = createAnchoredBar(root, "BottomNav", false, 155f, 22f);
-        navRow.GetComponent<HorizontalLayoutGroup>().childAlignment       = TextAnchor.MiddleCenter;
-        navRow.GetComponent<HorizontalLayoutGroup>().childControlWidth    = true;
-        navRow.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
-
-        Button navHome        = createNavItem(navRow, "NavHome",        "icon_nav_home",        "Home",        true);
-        Button navLevels      = createNavItem(navRow, "NavLevels",      "icon_nav_levels",      "Levels",      false);
-        Button navLeaderboard = createNavItem(navRow, "NavLeaderboard", "icon_nav_leaderboard", "Leaderboard", false);
-        Button navProfile     = createNavItem(navRow, "NavProfile",     "icon_nav_profile",     "Profile",     false);
+        Button continueButton = createWideButton(container, "Continue", "Choose level",      COL_PANEL,  COL_TEXT_PRIMARY, 133f, true);
 
         // ── GUIRef ──────────────────────────────────────────────────────────
         GUIRef guiRef = root.AddComponent<GUIRef>();
@@ -218,10 +207,6 @@ public static class MainMenuScreenBuilder
         guiRef.EditorAddButton("Continue",      continueButton);
         guiRef.EditorAddButton("Settings",      settingsBtn.GetComponent<Button>());
         guiRef.EditorAddButton("Shop",          shopButton);
-        guiRef.EditorAddButton("NavHome",        navHome);
-        guiRef.EditorAddButton("NavLevels",      navLevels);
-        guiRef.EditorAddButton("NavLeaderboard", navLeaderboard);
-        guiRef.EditorAddButton("NavProfile",     navProfile);
 
         MainMenuScreen mms = root.AddComponent<MainMenuScreen>();
         // Assign star sprites via SerializedObject
@@ -251,6 +236,20 @@ public static class MainMenuScreenBuilder
         // ── Top bar (anchored to top of root, full width) ───────────────────
         GameObject topBarLS = createAnchoredBar(root, "TopBar", true, 100f, 44f);
         topBarLS.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
+
+        // Back button
+        GameObject backBtn = new GameObject("NavHome");
+        backBtn.transform.SetParent(topBarLS.transform, false);
+        backBtn.AddComponent<Image>().color = COL_PANEL;
+        Button backBtnComp = backBtn.AddComponent<Button>();
+        backBtn.GetComponent<RectTransform>().sizeDelta = new Vector2(100f, 100f);
+        LayoutElement backLE = backBtn.AddComponent<LayoutElement>();
+        backLE.preferredWidth = 100f; backLE.minWidth = 100f;
+        backLE.preferredHeight = 100f; backLE.flexibleWidth = 0f;
+        TMP_Text backText = createText(backBtn, "Label", "< Back", 36f, FontStyles.Bold, COL_TEXT_PRIMARY, 100f);
+        backText.alignment = TextAlignmentOptions.Center;
+        stretchFull(backText.gameObject);
+
         createText(topBarLS, "ScreenTitle", "Levels", 44f, FontStyles.Bold, COL_TEXT_PRIMARY, 100f);
         createFlexSpacer(topBarLS);
         GameObject goldPill = createRoundedPanel(topBarLS, "GoldPill", COL_PANEL, 100f, 220f);
@@ -272,8 +271,8 @@ public static class MainMenuScreenBuilder
         RectTransform containerRT = container.AddComponent<RectTransform>();
         containerRT.anchorMin = new Vector2(0f, 0f);
         containerRT.anchorMax = new Vector2(1f, 1f);
-        containerRT.offsetMin = new Vector2(0f, 180f);
-        containerRT.offsetMax = new Vector2(0f, -150f);
+        containerRT.offsetMin = new Vector2(0f, 32f);    // small bottom margin
+        containerRT.offsetMax = new Vector2(0f, -160f);  // below top bar + margin
 
         VerticalLayoutGroup vlgLS = container.AddComponent<VerticalLayoutGroup>();
         vlgLS.childAlignment       = TextAnchor.UpperCenter;
@@ -327,8 +326,11 @@ public static class MainMenuScreenBuilder
             lockGO.transform.SetParent(cell.transform, false);
             lockGO.AddComponent<Image>().sprite = loadSprite("icon_lock");
             lockGO.GetComponent<Image>().color = COL_TEXT_MUTED;
-            lockGO.GetComponent<RectTransform>().sizeDelta = new Vector2(56f, 56f);
-            lockGO.AddComponent<LayoutElement>().preferredHeight = 56f;
+            lockGO.GetComponent<RectTransform>().sizeDelta = new Vector2(30f, 30f);
+            LayoutElement lockLE = lockGO.AddComponent<LayoutElement>();
+            lockLE.preferredHeight = 30f;
+            lockLE.preferredWidth = 30f;
+            lockLE.minWidth = 30f;
             lockGO.SetActive(false);
 
             // Level number
@@ -353,20 +355,7 @@ public static class MainMenuScreenBuilder
             guiRef.EditorAddImage($"LevelStar_{levelNum}_2",  s2);
         }
 
-        // ── Bottom nav (anchored to bottom of root, full width) ─────────────
-        GameObject navRowLS = createAnchoredBar(root, "BottomNav", false, 155f, 22f);
-        navRowLS.GetComponent<HorizontalLayoutGroup>().childAlignment       = TextAnchor.MiddleCenter;
-        navRowLS.GetComponent<HorizontalLayoutGroup>().childControlWidth    = true;
-        navRowLS.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
-
-        Button navHomeLS        = createNavItem(navRowLS, "NavHome",        "icon_nav_home",        "Home",        false);
-        Button navLevelsLS      = createNavItem(navRowLS, "NavLevels",      "icon_nav_levels",      "Levels",      true);
-        Button navLeaderboardLS = createNavItem(navRowLS, "NavLeaderboard", "icon_nav_leaderboard", "Leaderboard", false);
-        Button navProfileLS     = createNavItem(navRowLS, "NavProfile",     "icon_nav_profile",     "Profile",     false);
-
-        guiRef.EditorAddButton("NavHome",        navHomeLS);
-        guiRef.EditorAddButton("NavLeaderboard", navLeaderboardLS);
-        guiRef.EditorAddButton("NavProfile",     navProfileLS);
+        guiRef.EditorAddButton("NavHome", backBtnComp);
 
         LevelSelectScreen lss = root.AddComponent<LevelSelectScreen>();
         var lssSO = new SerializedObject(lss);

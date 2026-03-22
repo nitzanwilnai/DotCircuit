@@ -129,8 +129,7 @@ public class Game : Singleton<Game>
 
     void handleContinue()
     {
-        startLevel(m_metaData.CurrentLevel);
-        setMenuState(MENU_STATE.IN_GAME);
+        setMenuState(MENU_STATE.LEVEL_SELECT);
     }
 
     void handleSettings() { /* placeholder */ }
@@ -251,7 +250,7 @@ public class Game : Singleton<Game>
         m_metaData.HighestUnlockedLevel = PlayerPrefs.GetInt("HighestLevel", 1);
         m_metaData.TotalGold            = PlayerPrefs.GetInt(SAVE_KEY_GOLD, 0);
         m_metaData.BumperCount          = PlayerPrefs.GetInt("Bumpers", 3);
-        m_metaData.WildcardCount        = PlayerPrefs.GetInt("Wildcards", 1);
+        m_metaData.WildcardCount        = PlayerPrefs.GetInt("Wildcards", 2);
         m_metaData.BombCount            = PlayerPrefs.GetInt("Bombs", 1);
 
         for (int i = 1; i <= m_balance.NumLevels; i++)

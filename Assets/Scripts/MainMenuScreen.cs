@@ -96,7 +96,7 @@ public class MainMenuScreen : MonoBehaviour
     {
         m_goldText.text            = metaData.TotalGold.ToString();
         m_currentLevelText.text    = metaData.CurrentLevel.ToString();
-        m_continueLevelText.text   = $"Continue level {metaData.CurrentLevel}";
+        m_continueLevelText.text   = "Choose level";
 
         int starsEarned = metaData.LevelStars[metaData.CurrentLevel];
         for (int i = 0; i < m_levelStars.Length; i++)
@@ -111,8 +111,8 @@ public class MainMenuScreen : MonoBehaviour
         m_wildcardCountText.text = $"×{metaData.WildcardCount}";
         m_bombCountText.text     = $"×{metaData.BombCount}";
 
-        // Hide continue button if on level 1 with no progress
-        m_continueButton.gameObject.SetActive(metaData.CurrentLevel > 1 || starsEarned > 0);
+        // Always show the choose level button
+        m_continueButton.gameObject.SetActive(true);
 
         gameObject.SetActive(true);
     }
