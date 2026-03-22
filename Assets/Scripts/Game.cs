@@ -293,6 +293,14 @@ public class Game : Singleton<Game>
         }
     }
 
+    void assignCanvasCamera(GameObject instance)
+    {
+        if (instance == null) return;
+        Canvas canvas = instance.GetComponent<Canvas>();
+        if (canvas != null && canvas.renderMode == RenderMode.ScreenSpaceCamera)
+            canvas.worldCamera = Camera.main;
+    }
+
     void loadScreens()
     {
         // Main menu
@@ -300,6 +308,7 @@ public class Game : Singleton<Game>
         if (mainMenuPrefab != null)
         {
             var instance = Instantiate(mainMenuPrefab);
+            assignCanvasCamera(instance);
             m_mainMenuScreen = instance.GetComponent<MainMenuScreen>();
             m_mainMenuScreen.Init();
             m_mainMenuScreen.OnPlay          = handlePlay;
@@ -317,6 +326,7 @@ public class Game : Singleton<Game>
         if (levelSelectPrefab != null)
         {
             var instance = Instantiate(levelSelectPrefab);
+            assignCanvasCamera(instance);
             m_levelSelectScreen = instance.GetComponent<LevelSelectScreen>();
             m_levelSelectScreen.Init();
             m_levelSelectScreen.OnNavHome        = handleNavHome;
@@ -332,6 +342,7 @@ public class Game : Singleton<Game>
         if (lcPrefab != null)
         {
             var instance = Instantiate(lcPrefab);
+            assignCanvasCamera(instance);
             m_levelCompleteScreen = instance.GetComponent<LevelCompleteScreen>();
             m_levelCompleteScreen.Init();
             m_levelCompleteScreen.OnNextLevel = handleNextLevel;
@@ -348,6 +359,7 @@ public class Game : Singleton<Game>
         if (hudPrefab != null)
         {
             var instance = Instantiate(hudPrefab);
+            assignCanvasCamera(instance);
             m_gameHUD = instance.GetComponent<GameHUD>();
             m_gameHUD.Init();
             m_gameHUD.OnPause             = handlePause;
@@ -365,6 +377,7 @@ public class Game : Singleton<Game>
         if (stuckPrefab != null)
         {
             var instance = Instantiate(stuckPrefab);
+            assignCanvasCamera(instance);
             m_stuckScreen = instance.GetComponent<StuckScreen>();
             m_stuckScreen.Init();
             m_stuckScreen.OnWatchAd   = handleStuckWatchAd;
