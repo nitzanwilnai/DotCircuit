@@ -136,10 +136,10 @@ public static class Logic
         // Layers (play order slots) are processed bottom-to-top.
         // Layer colors interleave: [0,1,2,0,1,2,...] to avoid consecutive same-color.
 
-        // 1. Layer colors
+        // 1. Layer colors — mapped through ActiveColorMap for variety
         int[] layerColor = new int[totalContainers];
         for (int i = 0; i < totalContainers; i++)
-            layerColor[i] = i % numColors;
+            layerColor[i] = bal.ActiveColorMap[i % numColors];
 
         // 2. Distribute each layer's dots across columns
         //    Minimum 1 per column per layer, extras distributed randomly but balanced.
@@ -234,7 +234,7 @@ public static class Logic
                 int s = (b * numColors + color) % numCols;
                 if (gd.StackSize[s] >= bal.MaxContainersPerStack) continue;
                 int idx = s * bal.MaxContainersPerStack + gd.StackSize[s];
-                gd.StackContainerColor[idx] = color;
+                gd.StackContainerColor[idx] = bal.ActiveColorMap[color];
                 gd.StackContainerCount[idx] = count;
                 gd.StackSize[s]++;
             }

@@ -52,6 +52,7 @@ public class Balance
     public int DotsPerColumn;
     public int ContainersPerStack;
     public int NumActiveColors;
+    public int[] ActiveColorMap; // maps local color index (0..NumActiveColors-1) to global color (0..5)
 
     // One-time init for layout and allocation sizes
     public static void Init(Balance bal)
@@ -100,6 +101,21 @@ public class Balance
         bal.NumActiveColors = GetNumActiveColors(level);
         bal.DotsPerColumn = bal.NumActiveColors * 10;
         bal.ContainersPerStack = bal.NumActiveColors;
+
+        // Pick a random subset of colors from all 6, shuffled
+        int[] allColors = { 0, 1, 2, 3, 4, 5 };
+        // Fisher-Yates shuffle the full set
+        for (int i = 5; i > 0; i--)
+        {
+            int j = UnityEngine.Random.Range(0, i + 1);
+            int tmp = allColors[i];
+            allColors[i] = allColors[j];
+            allColors[j] = tmp;
+        }
+        // Take the first NumActiveColors
+        bal.ActiveColorMap = new int[bal.NumActiveColors];
+        for (int i = 0; i < bal.NumActiveColors; i++)
+            bal.ActiveColorMap[i] = allColors[i];
     }
 
     public static int GetNumActiveColors(int level)
