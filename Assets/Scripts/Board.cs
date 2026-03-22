@@ -65,6 +65,14 @@ public class Board : MonoBehaviour
         new Color(0.608f, 0.420f, 0.871f), // 5 Purple  #9B6BDE
     };
 
+    static readonly Color WILDCARD_COLOR_VISUAL = new Color(0.9f, 0.9f, 0.95f); // bright white
+
+    static Color getContainerColor(int colorIndex)
+    {
+        if (colorIndex < 0 || colorIndex >= COLORS.Length) return WILDCARD_COLOR_VISUAL;
+        return COLORS[colorIndex];
+    }
+
     public void Init(GameData gd, Balance bal, Camera cam)
     {
         m_camera = cam;
@@ -335,7 +343,7 @@ public class Board : MonoBehaviour
             if (gd.TrackContainerActive[i])
             {
                 m_trackContainerObjects[i].SetActive(true);
-                m_trackContainerSprites[i].color = COLORS[gd.TrackContainerColor[i]];
+                m_trackContainerSprites[i].color = getContainerColor(gd.TrackContainerColor[i]);
                 m_trackContainerTexts[i].text = gd.TrackContainerCount[i].ToString();
                 m_trackContainerObjects[i].transform.localPosition =
                     getTrackPosition(gd.TrackContainerProgress[i], bal);

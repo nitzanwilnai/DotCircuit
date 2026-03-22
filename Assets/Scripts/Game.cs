@@ -134,7 +134,54 @@ public class Game : Singleton<Game>
     }
 
     void handleSettings() { /* placeholder */ }
-    void handleShop()     { /* placeholder */ }
+    void handleShop()     { Debug.Log("Shop not implemented yet."); }
+    void handlePause()    { setMenuState(MENU_STATE.MAIN_MENU); }
+
+    // --- Powerup handlers ---
+
+    void handlePowerupTapped(int index)
+    {
+        // 0=Bumper, 1=Wildcard, 2=Bomb
+        switch (index)
+        {
+            case 0: // Bumper
+                if (m_metaData.BumperCount <= 0) return;
+                if (Logic.UseBumper(m_gameData, m_balance))
+                {
+                    m_metaData.BumperCount--;
+                    saveMetaData();
+                }
+                break;
+            case 1: // Wildcard
+                if (m_metaData.WildcardCount <= 0) return;
+                if (Logic.UseWildcard(m_gameData, m_balance))
+                {
+                    m_metaData.WildcardCount--;
+                    saveMetaData();
+                }
+                break;
+            case 2: // Bomb
+                if (m_metaData.BombCount <= 0) return;
+                int destroyed = Logic.UseBomb(m_gameData, m_balance);
+                if (destroyed > 0)
+                {
+                    m_metaData.BombCount--;
+                    saveMetaData();
+                }
+                break;
+        }
+    }
+
+    void handleDeadlockUsePowerup()
+    {
+        // Use the cheapest available powerup
+        if (m_metaData.BumperCount > 0)
+            handlePowerupTapped(0);
+        else if (m_metaData.WildcardCount > 0)
+            handlePowerupTapped(1);
+        else if (m_metaData.BombCount > 0)
+            handlePowerupTapped(2);
+    }
 
     void handleNavLevels()
     {
@@ -191,7 +238,7 @@ public class Game : Singleton<Game>
                 if (m_levelSelectScreen != null) m_levelSelectScreen.Show(m_metaData);
                 break;
             case MENU_STATE.IN_GAME:
-                // HUD shown via startLevel -> m_gameHUD.Show()
+                if (m_gameHUD != null) m_gameHUD.Show(m_gameData.CurrentLevel);
                 break;
         }
     }
@@ -203,6 +250,9 @@ public class Game : Singleton<Game>
         m_metaData.CurrentLevel         = PlayerPrefs.GetInt(SAVE_KEY_LEVEL, 1);
         m_metaData.HighestUnlockedLevel = PlayerPrefs.GetInt("HighestLevel", 1);
         m_metaData.TotalGold            = PlayerPrefs.GetInt(SAVE_KEY_GOLD, 0);
+        m_metaData.BumperCount          = PlayerPrefs.GetInt("Bumpers", 3);
+        m_metaData.WildcardCount        = PlayerPrefs.GetInt("Wildcards", 1);
+        m_metaData.BombCount            = PlayerPrefs.GetInt("Bombs", 1);
 
         for (int i = 1; i <= m_balance.NumLevels; i++)
             m_metaData.LevelStars[i] = PlayerPrefs.GetInt("Stars_" + i, 0);
@@ -213,6 +263,9 @@ public class Game : Singleton<Game>
         PlayerPrefs.SetInt(SAVE_KEY_LEVEL, m_metaData.CurrentLevel);
         PlayerPrefs.SetInt("HighestLevel",  m_metaData.HighestUnlockedLevel);
         PlayerPrefs.SetInt(SAVE_KEY_GOLD,   m_metaData.TotalGold);
+        PlayerPrefs.SetInt("Bumpers",       m_metaData.BumperCount);
+        PlayerPrefs.SetInt("Wildcards",     m_metaData.WildcardCount);
+        PlayerPrefs.SetInt("Bombs",         m_metaData.BombCount);
 
         for (int i = 1; i <= m_balance.NumLevels; i++)
             PlayerPrefs.SetInt("Stars_" + i, m_metaData.LevelStars[i]);
@@ -303,10 +356,10 @@ public class Game : Singleton<Game>
             var instance = Instantiate(hudPrefab);
             m_gameHUD = instance.GetComponent<GameHUD>();
             m_gameHUD.Init();
-            m_gameHUD.OnPause             = () => { /* placeholder */ };
+            m_gameHUD.OnPause             = handlePause;
             m_gameHUD.OnShop              = handleShop;
-            m_gameHUD.OnPowerupTapped     = (i) => { /* placeholder */ };
-            m_gameHUD.OnDeadlockUsePowerup = () => { /* placeholder */ };
+            m_gameHUD.OnPowerupTapped     = handlePowerupTapped;
+            m_gameHUD.OnDeadlockUsePowerup = handleDeadlockUsePowerup;
         }
         else
         {

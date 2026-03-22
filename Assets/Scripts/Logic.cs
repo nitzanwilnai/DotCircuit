@@ -2,6 +2,94 @@ using UnityEngine;
 
 public static class Logic
 {
+    public const int WILDCARD_COLOR = -1;
+
+    // ── Powerups ────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Bumper: eject the first active container from the track instantly.
+    /// Returns true if a container was removed.
+    /// </summary>
+    public static bool UseBumper(GameData gd, Balance bal)
+    {
+        for (int i = 0; i < bal.MaxContainersTotal; i++)
+        {
+            if (!gd.TrackContainerActive[i]) continue;
+            gd.TrackContainerActive[i] = false;
+            gd.TrackContainerCollecting[i] = false;
+            gd.TrackContainerBlocked[i] = false;
+            gd.OnTrackCount--;
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Wildcard: deploy a special container that matches any color.
+    /// Count = Balance.ContainerCount. Color = WILDCARD_COLOR (-1).
+    /// Returns true if there was room on the track.
+    /// </summary>
+    public static bool UseWildcard(GameData gd, Balance bal)
+    {
+        if (gd.OnTrackCount >= gd.TrackCapacity) return false;
+
+        for (int i = 0; i < bal.MaxContainersTotal; i++)
+        {
+            if (gd.TrackContainerActive[i]) continue;
+            gd.TrackContainerColor[i] = WILDCARD_COLOR;
+            gd.TrackContainerCount[i] = bal.ContainerCount;
+            gd.TrackContainerProgress[i] = bal.ContainerEntryProgress;
+            gd.TrackContainerPrevProgress[i] = bal.ContainerEntryProgress;
+            gd.TrackContainerActive[i] = true;
+            gd.TrackContainerCollecting[i] = false;
+            gd.TrackContainerBlocked[i] = false;
+            gd.OnTrackCount++;
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Bomb: destroy all bottom dots of a specific color across all columns.
+    /// Automatically picks the most common bottom-dot color.
+    /// Returns the number of dots destroyed.
+    /// </summary>
+    public static int UseBomb(GameData gd, Balance bal)
+    {
+        // Find the most common bottom-dot color
+        int bestColor = -1;
+        int bestCount = 0;
+        for (int color = 0; color < 6; color++)
+        {
+            int count = 0;
+            for (int c = 0; c < bal.NumDotColumns; c++)
+            {
+                if (gd.DotColumnCount[c] <= 0) continue;
+                int bottomIdx = c * bal.MaxDotsPerColumn + gd.DotColumnCount[c] - 1;
+                if (gd.DotColor[bottomIdx] == color) count++;
+            }
+            if (count > bestCount) { bestCount = count; bestColor = color; }
+        }
+
+        if (bestColor < 0) return 0;
+
+        // Remove all bottom dots of that color
+        int destroyed = 0;
+        for (int c = 0; c < bal.NumDotColumns; c++)
+        {
+            if (gd.DotColumnCount[c] <= 0) continue;
+            int bottomIdx = c * bal.MaxDotsPerColumn + gd.DotColumnCount[c] - 1;
+            if (gd.DotColor[bottomIdx] == bestColor)
+            {
+                gd.DotColumnCount[c]--;
+                destroyed++;
+            }
+        }
+        return destroyed;
+    }
+
+    // ── Core ────────────────────────────────────────────────────────────────
+
     public static void AllocateGameData(GameData gd, Balance bal)
     {
         gd.DotColumnColor = new int[bal.NumDotColumns];
@@ -248,7 +336,9 @@ public static class Logic
                 if (gd.DotColumnCount[c] <= 0) continue;
 
                 int bottomDotIdx = c * bal.MaxDotsPerColumn + gd.DotColumnCount[c] - 1;
-                if (gd.DotColor[bottomDotIdx] != containerColor) continue;
+                bool colorMatch = containerColor == WILDCARD_COLOR
+                    || gd.DotColor[bottomDotIdx] == containerColor;
+                if (!colorMatch) continue;
 
                 float threshold = bal.ColumnTrackProgress[c];
                 bool crossed;
@@ -285,7 +375,9 @@ public static class Logic
             }
 
             int bottomIdx = col * bal.MaxDotsPerColumn + gd.DotColumnCount[col] - 1;
-            if (gd.DotColor[bottomIdx] != gd.TrackContainerColor[i])
+            bool colorMatch = gd.TrackContainerColor[i] == WILDCARD_COLOR
+                || gd.DotColor[bottomIdx] == gd.TrackContainerColor[i];
+            if (!colorMatch)
             {
                 gd.TrackContainerCollecting[i] = false;
                 continue;
@@ -305,7 +397,9 @@ public static class Logic
                 else
                 {
                     int newBottomIdx = col * bal.MaxDotsPerColumn + gd.DotColumnCount[col] - 1;
-                    if (gd.DotColor[newBottomIdx] != gd.TrackContainerColor[i])
+                    bool stillMatch = gd.TrackContainerColor[i] == WILDCARD_COLOR
+                        || gd.DotColor[newBottomIdx] == gd.TrackContainerColor[i];
+                    if (!stillMatch)
                         gd.TrackContainerCollecting[i] = false;
                 }
             }
