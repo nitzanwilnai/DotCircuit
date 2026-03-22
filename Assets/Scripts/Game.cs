@@ -306,9 +306,6 @@ public class Game : Singleton<Game>
             m_mainMenuScreen.OnContinue      = handleContinue;
             m_mainMenuScreen.OnSettings      = handleSettings;
             m_mainMenuScreen.OnShop          = handleShop;
-            m_mainMenuScreen.OnNavLevels     = handleNavLevels;
-            m_mainMenuScreen.OnNavLeaderboard = handleNavLeaderboard;
-            m_mainMenuScreen.OnNavProfile    = handleNavProfile;
         }
         else
         {
@@ -323,8 +320,6 @@ public class Game : Singleton<Game>
             m_levelSelectScreen = instance.GetComponent<LevelSelectScreen>();
             m_levelSelectScreen.Init();
             m_levelSelectScreen.OnNavHome        = handleNavHome;
-            m_levelSelectScreen.OnNavLeaderboard = handleNavLeaderboard;
-            m_levelSelectScreen.OnNavProfile     = handleNavProfile;
             m_levelSelectScreen.OnLevelSelected  = handleLevelSelected;
         }
         else

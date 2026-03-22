@@ -28,12 +28,6 @@ public class MainMenuScreen : MonoBehaviour
     Button   m_settingsButton;
     Button   m_shopButton;
 
-    // ── Nav buttons ───────────────────────────────────────────────────────────
-    Button   m_navHomeButton;
-    Button   m_navLevelsButton;
-    Button   m_navLeaderboardButton;
-    Button   m_navProfileButton;
-
     // ── Sprites (assigned in Editor or via builder) ───────────────────────────
     [SerializeField] Sprite m_starFilledSprite;
     [SerializeField] Sprite m_starEmptySprite;
@@ -43,9 +37,6 @@ public class MainMenuScreen : MonoBehaviour
     public System.Action OnContinue;
     public System.Action OnSettings;
     public System.Action OnShop;
-    public System.Action OnNavLevels;
-    public System.Action OnNavLeaderboard;
-    public System.Action OnNavProfile;
 
     // ─────────────────────────────────────────────────────────────────────────
     // Init — called once after prefab is instantiated
@@ -71,20 +62,12 @@ public class MainMenuScreen : MonoBehaviour
         m_continueButton       = guiRef.GetButton("Continue");
         m_settingsButton       = guiRef.GetButton("Settings");
         m_shopButton           = guiRef.GetButton("Shop");
-        m_navHomeButton        = guiRef.GetButton("NavHome");
-        m_navLevelsButton      = guiRef.GetButton("NavLevels");
-        m_navLeaderboardButton = guiRef.GetButton("NavLeaderboard");
-        m_navProfileButton     = guiRef.GetButton("NavProfile");
 
         // Wire listeners once in Init — not in Show
         m_playButton.onClick.AddListener(()           => OnPlay?.Invoke());
         m_continueButton.onClick.AddListener(()       => OnContinue?.Invoke());
         m_settingsButton.onClick.AddListener(()       => OnSettings?.Invoke());
         m_shopButton.onClick.AddListener(()           => OnShop?.Invoke());
-        m_navHomeButton.onClick.AddListener(()        => { /* already home */ });
-        m_navLevelsButton.onClick.AddListener(()      => OnNavLevels?.Invoke());
-        m_navLeaderboardButton.onClick.AddListener(() => OnNavLeaderboard?.Invoke());
-        m_navProfileButton.onClick.AddListener(()     => OnNavProfile?.Invoke());
 
         gameObject.SetActive(false);
     }
