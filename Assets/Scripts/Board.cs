@@ -634,6 +634,7 @@ public class Board : MonoBehaviour
         float straightLen = (bal.TrackRight - bal.TrackLeft) - 2f * r;
         float curveLen = Mathf.PI * r;
         float dist = progress * bal.TrackPerimeter;
+        float inset = 0.35f; // offset toward track center
 
         // Segment 0: Top straight (right-to-left)
         if (dist <= straightLen)
@@ -641,7 +642,7 @@ public class Board : MonoBehaviour
             float t = dist / straightLen;
             return new Vector3(
                 Mathf.Lerp(bal.TrackRight - r, bal.TrackLeft + r, t),
-                bal.TrackTop, 0);
+                bal.TrackTop - inset, 0);
         }
         dist -= straightLen;
 
@@ -651,9 +652,10 @@ public class Board : MonoBehaviour
             float t = dist / curveLen;
             float angle = Mathf.PI / 2f + t * Mathf.PI;
             float cx = bal.TrackLeft + r;
+            float ri = r - inset;
             return new Vector3(
-                cx + r * Mathf.Cos(angle),
-                cy + r * Mathf.Sin(angle), 0);
+                cx + ri * Mathf.Cos(angle),
+                cy + ri * Mathf.Sin(angle), 0);
         }
         dist -= curveLen;
 
@@ -663,7 +665,7 @@ public class Board : MonoBehaviour
             float t = dist / straightLen;
             return new Vector3(
                 Mathf.Lerp(bal.TrackLeft + r, bal.TrackRight - r, t),
-                bal.TrackBottom, 0);
+                bal.TrackBottom + inset, 0);
         }
         dist -= straightLen;
 
@@ -671,9 +673,10 @@ public class Board : MonoBehaviour
         float t4 = Mathf.Clamp01(dist / curveLen);
         float angle4 = -Mathf.PI / 2f + t4 * Mathf.PI;
         float cx4 = bal.TrackRight - r;
+        float ri4 = r - inset;
         return new Vector3(
-            cx4 + r * Mathf.Cos(angle4),
-            cy + r * Mathf.Sin(angle4), 0);
+            cx4 + ri4 * Mathf.Cos(angle4),
+            cy + ri4 * Mathf.Sin(angle4), 0);
     }
 
     Sprite createSquareSprite()
