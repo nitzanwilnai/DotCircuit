@@ -9,7 +9,9 @@ public enum MENU_STATE
 {
     MAIN_MENU,
     LEVEL_SELECT,
-    IN_GAME
+    IN_GAME,
+    SHOP,
+    SETTINGS
 }
 
 public class GameData

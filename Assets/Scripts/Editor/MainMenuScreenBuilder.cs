@@ -29,6 +29,8 @@ public static class MainMenuScreenBuilder
         LevelCompleteScreenBuilder.Build();
         GameHUDBuilder.Build();
         StuckScreenBuilder.Build();
+        ShopScreenBuilder.Build();
+        SettingsScreenBuilder.Build();
     }
 
     // ─────────────────────────────────────────────────────────────────────────

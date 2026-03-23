@@ -19,11 +19,15 @@ public class MetaData
     // Settings
     public bool  SoundEnabled;
     public bool  MusicEnabled;
+    public bool  HapticsEnabled;
+    public bool  NotifEnabled;
 
     public MetaData()
     {
         SoundEnabled         = true;
         MusicEnabled         = true;
+        HapticsEnabled       = false;
+        NotifEnabled         = true;
         CurrentLevel         = 1;
         HighestUnlockedLevel = 1;
         TotalGold            = 0;

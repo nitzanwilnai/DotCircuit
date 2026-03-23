@@ -18,6 +18,8 @@ public class Game : Singleton<Game>
     LevelCompleteScreen m_levelCompleteScreen;
     GameHUD m_gameHUD;
     StuckScreen m_stuckScreen;
+    ShopScreen m_shopScreen;
+    SettingsScreen m_settingsScreen;
 
     const string SAVE_KEY_LEVEL = "LastLevel";
     const string SAVE_KEY_GOLD  = "TotalGold";
@@ -132,8 +134,8 @@ public class Game : Singleton<Game>
         setMenuState(MENU_STATE.LEVEL_SELECT);
     }
 
-    void handleSettings() { /* placeholder */ }
-    void handleShop()     { Debug.Log("Shop not implemented yet."); }
+    void handleSettings() { setMenuState(MENU_STATE.SETTINGS); }
+    void handleShop()     { setMenuState(MENU_STATE.SHOP); }
     void handlePause()    { setMenuState(MENU_STATE.MAIN_MENU); }
 
     // --- Powerup handlers ---
@@ -226,6 +228,8 @@ public class Game : Singleton<Game>
         if (m_levelCompleteScreen != null) m_levelCompleteScreen.Hide();
         if (m_gameHUD != null) m_gameHUD.Hide();
         if (m_stuckScreen != null) m_stuckScreen.Hide();
+        if (m_shopScreen != null) m_shopScreen.Hide();
+        if (m_settingsScreen != null) m_settingsScreen.Hide();
         m_board.Hide(m_balance);
 
         switch (state)
@@ -238,6 +242,14 @@ public class Game : Singleton<Game>
                 break;
             case MENU_STATE.IN_GAME:
                 if (m_gameHUD != null) m_gameHUD.Show(m_gameData.CurrentLevel);
+                break;
+            case MENU_STATE.SHOP:
+                if (m_shopScreen != null) m_shopScreen.Show(m_metaData.TotalGold);
+                break;
+            case MENU_STATE.SETTINGS:
+                if (m_settingsScreen != null) m_settingsScreen.Show(
+                    m_metaData.SoundEnabled, m_metaData.MusicEnabled,
+                    m_metaData.HapticsEnabled, m_metaData.NotifEnabled);
                 break;
         }
     }
@@ -252,6 +264,8 @@ public class Game : Singleton<Game>
         m_metaData.BumperCount          = PlayerPrefs.GetInt("Bumpers", 1);
         m_metaData.WildcardCount        = PlayerPrefs.GetInt("Wildcards", 2);
         m_metaData.BombCount            = PlayerPrefs.GetInt("Bombs", 1);
+        m_metaData.HapticsEnabled       = PlayerPrefs.GetInt("Haptics", 0) == 1;
+        m_metaData.NotifEnabled         = PlayerPrefs.GetInt("Notif", 1) == 1;
 
         for (int i = 1; i <= m_balance.NumLevels; i++)
             m_metaData.LevelStars[i] = PlayerPrefs.GetInt("Stars_" + i, 0);
@@ -265,6 +279,8 @@ public class Game : Singleton<Game>
         PlayerPrefs.SetInt("Bumpers",       m_metaData.BumperCount);
         PlayerPrefs.SetInt("Wildcards",     m_metaData.WildcardCount);
         PlayerPrefs.SetInt("Bombs",         m_metaData.BombCount);
+        PlayerPrefs.SetInt("Haptics",       m_metaData.HapticsEnabled ? 1 : 0);
+        PlayerPrefs.SetInt("Notif",         m_metaData.NotifEnabled ? 1 : 0);
 
         for (int i = 1; i <= m_balance.NumLevels; i++)
             PlayerPrefs.SetInt("Stars_" + i, m_metaData.LevelStars[i]);
@@ -388,6 +404,42 @@ public class Game : Singleton<Game>
         else
         {
             Debug.LogWarning("StuckScreen prefab not found. Run DOD/UI/Build All Menu Prefabs.");
+        }
+
+        // Shop screen
+        var shopPrefab = Resources.Load<GameObject>("UI/ShopScreen");
+        if (shopPrefab != null)
+        {
+            var instance = Instantiate(shopPrefab);
+            m_shopScreen = instance.GetComponent<ShopScreen>();
+            m_shopScreen.Init();
+            m_shopScreen.OnBack             = () => setMenuState(MENU_STATE.MAIN_MENU);
+            m_shopScreen.OnPurchase         = (productId) => Debug.Log($"Purchase: {productId}");
+            m_shopScreen.OnRestorePurchases = () => Debug.Log("Restore purchases");
+        }
+        else
+        {
+            Debug.LogWarning("ShopScreen prefab not found. Run DOD/UI/Build All Menu Prefabs.");
+        }
+
+        // Settings screen
+        var settingsPrefab = Resources.Load<GameObject>("UI/SettingsScreen");
+        if (settingsPrefab != null)
+        {
+            var instance = Instantiate(settingsPrefab);
+            m_settingsScreen = instance.GetComponent<SettingsScreen>();
+            m_settingsScreen.Init();
+            m_settingsScreen.OnBack           = () => setMenuState(MENU_STATE.MAIN_MENU);
+            m_settingsScreen.OnSoundChanged   = (on) => { m_metaData.SoundEnabled = on; saveMetaData(); };
+            m_settingsScreen.OnMusicChanged   = (on) => { m_metaData.MusicEnabled = on; saveMetaData(); };
+            m_settingsScreen.OnHapticsChanged = (on) => { m_metaData.HapticsEnabled = on; saveMetaData(); };
+            m_settingsScreen.OnNotifChanged   = (on) => { m_metaData.NotifEnabled = on; saveMetaData(); };
+            m_settingsScreen.OnPrivacyPolicy  = () => Application.OpenURL("https://dotdrop.game/privacy");
+            m_settingsScreen.OnTerms          = () => Application.OpenURL("https://dotdrop.game/terms");
+        }
+        else
+        {
+            Debug.LogWarning("SettingsScreen prefab not found. Run DOD/UI/Build All Menu Prefabs.");
         }
     }
 
