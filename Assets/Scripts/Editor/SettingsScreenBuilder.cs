@@ -148,7 +148,11 @@ public static class SettingsScreenBuilder
         versionText.alignment = TextAlignmentOptions.Center;
         guiRef.EditorAddText("VersionText", versionText);
 
-        root.AddComponent<SettingsScreen>();
+        SettingsScreen ss = root.AddComponent<SettingsScreen>();
+        var ssSO = new SerializedObject(ss);
+        ssSO.FindProperty("m_toggleOnSprite").objectReferenceValue = loadSprite("toggle_on");
+        ssSO.FindProperty("m_toggleOffSprite").objectReferenceValue = loadSprite("toggle_off");
+        ssSO.ApplyModifiedProperties();
         savePrefab(root, PREFAB_PATH);
     }
 
