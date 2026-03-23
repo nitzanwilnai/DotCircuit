@@ -31,6 +31,7 @@ public class GameData
     public float[] TrackContainerCollectTimer;
     public int[] TrackContainerCollectColumn;
     public bool[] TrackContainerBlocked;
+    public int[] TrackContainerSourceStack; // which stack this container came from
     public int OnTrackCount;
     public int TrackCapacity;
 

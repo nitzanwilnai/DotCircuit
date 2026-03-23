@@ -106,13 +106,14 @@ public static class Logic
         gd.TrackContainerCollectTimer = new float[max];
         gd.TrackContainerCollectColumn = new int[max];
         gd.TrackContainerBlocked = new bool[max];
+        gd.TrackContainerSourceStack = new int[max];
 
         gd.StackContainerColor = new int[max];
         gd.StackContainerCount = new int[max];
         gd.StackSize = new int[bal.NumContainerStacks];
     }
 
-    public static void StartGame(GameData gd, Balance bal, int bumperCount = 0)
+    public static void StartGame(GameData gd, Balance bal)
     {
         gd.GameTime = 0f;
         gd.GameState = GAME_STATE.PLAYING;
@@ -216,21 +217,7 @@ public static class Logic
         for (int s = 0; s < numCols; s++)
             gd.StackSize[s] = 0;
 
-        // Push spare containers first (they go at the bottom of the stack visually)
-        for (int b = 0; b < bumperCount; b++)
-        {
-            for (int color = 0; color < numColors; color++)
-            {
-                int s = (b * numColors + color) % numCols;
-                if (gd.StackSize[s] >= bal.MaxContainersPerStack) continue;
-                int idx = s * bal.MaxContainersPerStack + gd.StackSize[s];
-                gd.StackContainerColor[idx] = bal.ActiveColorMap[color];
-                gd.StackContainerCount[idx] = count;
-                gd.StackSize[s]++;
-            }
-        }
-
-        // Push normal gameplay containers on top (played first)
+        // Push containers (no spares needed — containers recycle when full)
         for (int layer = totalContainers - 1; layer >= 0; layer--)
         {
             int s = (layer / numColors + layer % numColors) % numCols;
@@ -276,6 +263,7 @@ public static class Logic
             gd.TrackContainerActive[i] = true;
             gd.TrackContainerCollecting[i] = false;
             gd.TrackContainerBlocked[i] = false;
+            gd.TrackContainerSourceStack[i] = s;
             gd.OnTrackCount++;
             break;
         }
@@ -428,10 +416,16 @@ public static class Logic
             if (!gd.TrackContainerActive[i]) continue;
 
             bool shouldRemove = false;
+            bool shouldRecycle = false;
 
+            // Container completed (count reached 0) — recycle back to stack
             if (gd.TrackContainerCount[i] <= 0)
+            {
                 shouldRemove = true;
+                shouldRecycle = true;
+            }
 
+            // No matching dots remain — remove but still recycle
             if (!shouldRemove)
             {
                 int color = gd.TrackContainerColor[i];
@@ -448,7 +442,10 @@ public static class Logic
                     }
                 }
                 if (!hasMatchingDots)
+                {
                     shouldRemove = true;
+                    shouldRecycle = true;
+                }
             }
 
             if (shouldRemove)
@@ -457,6 +454,19 @@ public static class Logic
                 gd.TrackContainerCollecting[i] = false;
                 gd.TrackContainerBlocked[i] = false;
                 gd.OnTrackCount--;
+
+                // Recycle: push back onto source stack with fresh count
+                if (shouldRecycle && gd.TrackContainerColor[i] != WILDCARD_COLOR)
+                {
+                    int s = gd.TrackContainerSourceStack[i];
+                    if (gd.StackSize[s] < bal.MaxContainersPerStack)
+                    {
+                        int idx = s * bal.MaxContainersPerStack + gd.StackSize[s];
+                        gd.StackContainerColor[idx] = gd.TrackContainerColor[i];
+                        gd.StackContainerCount[idx] = bal.ContainerCount;
+                        gd.StackSize[s]++;
+                    }
+                }
             }
         }
     }
