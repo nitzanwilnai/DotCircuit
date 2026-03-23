@@ -176,9 +176,16 @@ public static class MainMenuScreenBuilder
 
         // ── Powerup shelf ───────────────────────────────────────────────────
         addSpacer(container, 32f);
-        GameObject puShelf = createHorizontalContainer(container, "PowerupShelf", 22f, 220f);
-        puShelf.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
-        puShelf.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
+        GameObject puShelf = new GameObject("PowerupShelf");
+        puShelf.transform.SetParent(container.transform, false);
+        GridLayoutGroup puGrid = puShelf.AddComponent<GridLayoutGroup>();
+        puGrid.constraint      = GridLayoutGroup.Constraint.FixedColumnCount;
+        puGrid.constraintCount = 4;
+        puGrid.cellSize        = new Vector2(220f, 220f);
+        puGrid.spacing         = new Vector2(22f, 0f);
+        puGrid.childAlignment  = TextAnchor.MiddleCenter;
+        puShelf.AddComponent<LayoutElement>().flexibleWidth = 1f;
+        puShelf.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
         (GameObject bumperChip,   TMP_Text bumperCount)   = createPowerupChip(puShelf, "Bumper",   "powerup_bumper",   "×0", "Bumper");
         (GameObject wildcardChip, TMP_Text wildcardCount) = createPowerupChip(puShelf, "Wildcard", "powerup_wildcard", "×0", "Wildcard");
