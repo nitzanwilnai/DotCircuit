@@ -66,7 +66,6 @@ public class Game : Singleton<Game>
             {
                 m_board.Hide(m_balance);
                 if (m_gameHUD != null) m_gameHUD.Hide();
-                m_metaData.LevelProgressPercent = 100;
                 int goldEarned = 20;
                 m_metaData.TotalGold += goldEarned;
                 m_metaData.LevelStars[m_gameData.CurrentLevel] = 3;
@@ -75,6 +74,7 @@ public class Game : Singleton<Game>
                     && m_gameData.CurrentLevel < m_balance.NumLevels)
                     m_metaData.HighestUnlockedLevel = m_gameData.CurrentLevel + 1;
 
+                m_metaData.LevelProgressPercent = 0;
                 saveMetaData();
 
                 m_levelCompleteScreen.Show(
