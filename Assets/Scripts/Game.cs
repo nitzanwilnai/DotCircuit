@@ -66,6 +66,7 @@ public class Game : Singleton<Game>
             {
                 m_board.Hide(m_balance);
                 if (m_gameHUD != null) m_gameHUD.Hide();
+                m_metaData.LevelProgressPercent = 100;
                 int goldEarned = 20;
                 m_metaData.TotalGold += goldEarned;
                 m_metaData.LevelStars[m_gameData.CurrentLevel] = 3;
@@ -139,7 +140,25 @@ public class Game : Singleton<Game>
 
     void handleSettings() { setMenuState(MENU_STATE.SETTINGS); }
     void handleShop()     { setMenuState(MENU_STATE.SHOP); }
-    void handlePause()    { setMenuState(MENU_STATE.MAIN_MENU); }
+    void handlePause()
+    {
+        updateLevelProgress();
+        saveMetaData();
+        setMenuState(MENU_STATE.MAIN_MENU);
+    }
+
+    void updateLevelProgress()
+    {
+        int totalDots = bal.DotsPerColumn * bal.NumDotColumns;
+        int remaining = 0;
+        for (int c = 0; c < m_balance.NumDotColumns; c++)
+            remaining += m_gameData.DotColumnCount[c];
+        int collected = totalDots - remaining;
+        m_metaData.LevelProgressPercent = totalDots > 0
+            ? Mathf.RoundToInt((collected / (float)totalDots) * 100f) : 0;
+    }
+
+    Balance bal => m_balance;
 
     // --- Powerup handlers ---
 
@@ -214,6 +233,7 @@ public class Game : Singleton<Game>
     {
         m_gameData.CurrentLevel = level;
         m_metaData.CurrentLevel = level;
+        m_metaData.LevelProgressPercent = 0;
         saveMetaData();
 
         Balance.InitLevel(m_balance, level);
@@ -269,6 +289,7 @@ public class Game : Singleton<Game>
         m_metaData.BombCount            = PlayerPrefs.GetInt("Bombs", 1);
         m_metaData.HapticsEnabled       = PlayerPrefs.GetInt("Haptics", 0) == 1;
         m_metaData.NotifEnabled         = PlayerPrefs.GetInt("Notif", 1) == 1;
+        m_metaData.LevelProgressPercent = PlayerPrefs.GetInt("LevelProgress", 0);
 
         for (int i = 1; i <= m_balance.NumLevels; i++)
             m_metaData.LevelStars[i] = PlayerPrefs.GetInt("Stars_" + i, 0);
@@ -284,6 +305,7 @@ public class Game : Singleton<Game>
         PlayerPrefs.SetInt("Bombs",         m_metaData.BombCount);
         PlayerPrefs.SetInt("Haptics",       m_metaData.HapticsEnabled ? 1 : 0);
         PlayerPrefs.SetInt("Notif",         m_metaData.NotifEnabled ? 1 : 0);
+        PlayerPrefs.SetInt("LevelProgress", m_metaData.LevelProgressPercent);
 
         for (int i = 1; i <= m_balance.NumLevels; i++)
             PlayerPrefs.SetInt("Stars_" + i, m_metaData.LevelStars[i]);

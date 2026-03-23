@@ -22,6 +22,9 @@ public class MetaData
     public bool  HapticsEnabled;
     public bool  NotifEnabled;
 
+    // Current level progress (percentage of dots collected, 0-100)
+    public int   LevelProgressPercent;
+
     public MetaData()
     {
         SoundEnabled         = true;

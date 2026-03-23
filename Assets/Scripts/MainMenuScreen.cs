@@ -85,10 +85,10 @@ public class MainMenuScreen : MonoBehaviour
         for (int i = 0; i < m_levelStars.Length; i++)
             m_levelStars[i].sprite = (i < starsEarned) ? m_starFilledSprite : m_starEmptySprite;
 
-        // Progress within current level shown as stars out of 3
-        int progressPct = Mathf.RoundToInt((starsEarned / 3f) * 100f);
+        // Progress: show dot collection percentage for current level
+        int progressPct = metaData.LevelProgressPercent;
         m_progressPercentText.text = $"{progressPct}%";
-        m_progressFill.fillAmount  = starsEarned / 3f;
+        m_progressFill.fillAmount  = progressPct / 100f;
 
         m_bumperCountText.text   = $"×{metaData.BumperCount}";
         m_wildcardCountText.text = $"×{metaData.WildcardCount}";
