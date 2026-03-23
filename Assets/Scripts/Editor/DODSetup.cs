@@ -185,6 +185,7 @@ public static class DODSetup
             "Assets/Sprites/UI/MainMenu",
             "Assets/Sprites/UI/GameHUD",
             "Assets/Sprites/UI/StuckScreen",
+            "Assets/Sprites/UI/ShopAndSettings",
         };
         foreach (string dir in spriteDirs)
         {
