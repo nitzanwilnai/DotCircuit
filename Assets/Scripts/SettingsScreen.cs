@@ -175,19 +175,8 @@ public class SettingsScreen : MonoBehaviour
 
     static string getBuildNumber()
     {
-#if UNITY_IOS
-        return UnityEngine.iOS.Device.buildNumber ?? "1";
-#elif UNITY_ANDROID
-        try {
-            var context = new AndroidJavaClass("com.unity3d.player.UnityPlayer")
-                .GetStatic<AndroidJavaObject>("currentActivity");
-            var pInfo = context.Call<AndroidJavaObject>("getPackageManager")
-                .Call<AndroidJavaObject>("getPackageInfo",
-                    context.Call<string>("getPackageName"), 0);
-            return pInfo.Get<int>("versionCode").ToString();
-        } catch { return "1"; }
-#else
-        return "1";
-#endif
+        return Application.buildGUID.Length > 6
+            ? Application.buildGUID.Substring(0, 6)
+            : "1";
     }
 }
