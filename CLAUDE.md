@@ -11,6 +11,22 @@ Whenever you create or modify a `.cs` file, you MUST verify that your code compi
 
 If you're having trouble connecting, run `unity-agent-cli doctor` for diagnostics.
 
+## Unity CLI Commands
+
+After modifying `.cs` files, always run `unity-agent-cli check` to verify compilation.
+
+After modifying UI builders or sprites, run:
+```bash
+unity-agent-cli exec "MainMenuScreenBuilder.BuildAll()"   # rebuild all UI prefabs
+unity-agent-cli exec "DODSetup.AssignPrefabsMenu()"        # reassign sprites to AssetManager
+```
+
+To take screenshots of all screens:
+```bash
+unity-agent-cli exec "PlayModeScreenshot.CaptureAllScreens()"
+# Wait ~30-45s, then read Screenshots/*.png
+```
+
 ## Git
 
 Always `git add` and `git commit` every change.
