@@ -119,6 +119,26 @@ public class ScreenshotHelper : MonoBehaviour
         SaveScreenshot(Path.Combine(s_saveDir, "03_gameplay.png"));
         Debug.Log("[ScreenshotHelper] Captured 03_gameplay");
 
+        // 4. Shop — use reflection to call Game.setMenuState
+        if (allGames.Length > 0)
+        {
+            invokeSetMenuState(allGames[0], MENU_STATE.SHOP);
+        }
+        yield return new WaitForSeconds(1f);
+        yield return new WaitForEndOfFrame();
+        SaveScreenshot(Path.Combine(s_saveDir, "04_shop.png"));
+        Debug.Log("[ScreenshotHelper] Captured 04_shop");
+
+        // 5. Settings
+        if (allGames.Length > 0)
+        {
+            invokeSetMenuState(allGames[0], MENU_STATE.SETTINGS);
+        }
+        yield return new WaitForSeconds(1f);
+        yield return new WaitForEndOfFrame();
+        SaveScreenshot(Path.Combine(s_saveDir, "05_settings.png"));
+        Debug.Log("[ScreenshotHelper] Captured 05_settings");
+
         WriteDone();
         Destroy(gameObject);
     }
@@ -147,6 +167,13 @@ public class ScreenshotHelper : MonoBehaviour
         var field = typeof(Game).GetField("m_gameData",
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
         return field?.GetValue(game) as GameData;
+    }
+
+    void invokeSetMenuState(Game game, MENU_STATE state)
+    {
+        var method = typeof(Game).GetMethod("setMenuState",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        method?.Invoke(game, new object[] { state });
     }
 
     Balance getBalance(Game game)

@@ -60,8 +60,8 @@ public static class SettingsScreenBuilder
         GameObject content = new GameObject("Content");
         content.transform.SetParent(viewport.transform, false);
         VerticalLayoutGroup vlg = content.AddComponent<VerticalLayoutGroup>();
-        vlg.padding              = new RectOffset(14, 14, 0, 32);
-        vlg.spacing              = 14f;
+        vlg.padding              = new RectOffset(39, 39, 0, 89);
+        vlg.spacing              = 39f;
         vlg.childControlWidth    = true;
         vlg.childControlHeight   = false;
         vlg.childForceExpandWidth  = true;
@@ -80,7 +80,7 @@ public static class SettingsScreenBuilder
 
         // ── TOP BAR ───────────────────────────────────────────────────────────
         GameObject topBar = createHRow(content, "TopBar", 8f, 56f);
-        topBar.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(0, 0, 14, 6);
+        topBar.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(0, 0, 39, 17);
         topBar.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
 
         Button backBtn = createIconBtn(topBar, "BackButton", "btn_back", 34f);
@@ -161,24 +161,24 @@ public static class SettingsScreenBuilder
         GameObject row = new GameObject(name);
         row.transform.SetParent(parent.transform, false);
         HorizontalLayoutGroup hlg = row.AddComponent<HorizontalLayoutGroup>();
-        hlg.padding   = new RectOffset(14, 14, 0, 0);
-        hlg.spacing   = 12f;
+        hlg.padding   = new RectOffset(39, 39, 0, 0);
+        hlg.spacing   = 33f;
         hlg.childAlignment       = TextAnchor.MiddleLeft;
         hlg.childControlWidth    = true;
         hlg.childControlHeight   = false;
         hlg.childForceExpandWidth  = false;
         hlg.childForceExpandHeight = false;
-        row.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 52f);
-        row.AddComponent<LayoutElement>().preferredHeight = 52f;
+        row.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 144f);
+        row.AddComponent<LayoutElement>().preferredHeight = 144f;
 
         // Icon badge
         GameObject iconWrap = new GameObject("IconWrap");
         iconWrap.transform.SetParent(row.transform, false);
         iconWrap.AddComponent<Image>().color = iconBg;
-        iconWrap.GetComponent<RectTransform>().sizeDelta = new Vector2(30f, 30f);
+        iconWrap.GetComponent<RectTransform>().sizeDelta = new Vector2(83f, 83f);
         LayoutElement iwLE = iconWrap.AddComponent<LayoutElement>();
-        iwLE.preferredWidth = 30f; iwLE.minWidth = 30f; iwLE.preferredHeight = 30f;
-        createImageSlot(iconWrap, "Icon", 18f, 18f, iconSprite);
+        iwLE.preferredWidth = 83f; iwLE.minWidth = 83f; iwLE.preferredHeight = 83f;
+        createImageSlot(iconWrap, "Icon", 50f, 50f, iconSprite);
 
         // Label
         TMP_Text labelText = createText(row, "Label", label,
@@ -191,10 +191,10 @@ public static class SettingsScreenBuilder
         Image toggleImg = toggleGO.AddComponent<Image>();
         toggleImg.sprite = loadSprite(isOn ? "toggle_on" : "toggle_off");
         toggleImg.preserveAspect = false;
-        toggleGO.GetComponent<RectTransform>().sizeDelta = new Vector2(46f, 28f);
+        toggleGO.GetComponent<RectTransform>().sizeDelta = new Vector2(127f, 78f);
         LayoutElement tLE = toggleGO.AddComponent<LayoutElement>();
-        tLE.preferredWidth = 46f; tLE.minWidth = 46f;
-        tLE.preferredHeight = 28f; tLE.minHeight = 28f;
+        tLE.preferredWidth = 127f; tLE.minWidth = 127f;
+        tLE.preferredHeight = 78f; tLE.minHeight = 78f;
         Button toggleBtn = toggleGO.AddComponent<Button>();
         toggleBtn.transition = Selectable.Transition.None;
 
@@ -209,30 +209,30 @@ public static class SettingsScreenBuilder
         Button btn = row.AddComponent<Button>();
         btn.transition = Selectable.Transition.None;
         HorizontalLayoutGroup hlg = row.AddComponent<HorizontalLayoutGroup>();
-        hlg.padding   = new RectOffset(14, 14, 0, 0);
-        hlg.spacing   = 12f;
+        hlg.padding   = new RectOffset(39, 39, 0, 0);
+        hlg.spacing   = 33f;
         hlg.childAlignment       = TextAnchor.MiddleLeft;
         hlg.childControlWidth    = true;
         hlg.childControlHeight   = false;
         hlg.childForceExpandWidth  = false;
         hlg.childForceExpandHeight = false;
-        row.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 52f);
-        row.AddComponent<LayoutElement>().preferredHeight = 52f;
+        row.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 144f);
+        row.AddComponent<LayoutElement>().preferredHeight = 144f;
 
         GameObject iconWrap = new GameObject("IconWrap");
         iconWrap.transform.SetParent(row.transform, false);
         iconWrap.AddComponent<Image>().color = iconBg;
-        iconWrap.GetComponent<RectTransform>().sizeDelta = new Vector2(30f, 30f);
+        iconWrap.GetComponent<RectTransform>().sizeDelta = new Vector2(83f, 83f);
         LayoutElement iwLE = iconWrap.AddComponent<LayoutElement>();
-        iwLE.preferredWidth = 30f; iwLE.minWidth = 30f; iwLE.preferredHeight = 30f;
-        createImageSlot(iconWrap, "Icon", 18f, 18f, iconSprite);
+        iwLE.preferredWidth = 83f; iwLE.minWidth = 83f; iwLE.preferredHeight = 83f;
+        createImageSlot(iconWrap, "Icon", 50f, 50f, iconSprite);
 
         TMP_Text labelText = createText(row, "Label", label,
             13f, FontStyles.Normal, COL_TEXT_PRIMARY, 52f);
         labelText.GetComponent<LayoutElement>().flexibleWidth = 1f;
 
         // Chevron
-        createImageSlot(row, "Chevron", 18f, 18f, "icon_chevron");
+        createImageSlot(row, "Chevron", 50f, 50f, "icon_chevron");
 
         return btn;
     }
@@ -274,7 +274,7 @@ public static class SettingsScreenBuilder
             11f, FontStyles.Normal, new Color(0.608f, 0.608f, 0.769f, 1f), 18f);
         t.characterSpacing = 60f;
         t.alignment = TextAlignmentOptions.Left;
-        t.GetComponent<LayoutElement>().preferredHeight = 18f;
+        t.GetComponent<LayoutElement>().preferredHeight = 50f;
     }
 
     // ── Common helpers ────────────────────────────────────────────────────────

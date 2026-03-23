@@ -65,8 +65,8 @@ public static class ShopScreenBuilder
         GameObject content = new GameObject("Content");
         content.transform.SetParent(viewport.transform, false);
         VerticalLayoutGroup vlg = content.AddComponent<VerticalLayoutGroup>();
-        vlg.padding              = new RectOffset(14, 14, 0, 24);
-        vlg.spacing              = 12f;
+        vlg.padding              = new RectOffset(39, 39, 0, 66);
+        vlg.spacing              = 33f;
         vlg.childControlWidth    = true;
         vlg.childControlHeight   = false;
         vlg.childForceExpandWidth  = true;
@@ -85,7 +85,7 @@ public static class ShopScreenBuilder
 
         // ── TOP BAR ───────────────────────────────────────────────────────────
         GameObject topBar = createHRow(content, "TopBar", 8f, 56f);
-        topBar.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(0, 0, 14, 6);
+        topBar.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(0, 0, 39, 17);
         topBar.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
 
         Button backBtn = createIconBtn(topBar, "BackButton", "btn_back", 34f);
@@ -100,17 +100,17 @@ public static class ShopScreenBuilder
         goldPill.transform.SetParent(topBar.transform, false);
         goldPill.AddComponent<Image>().color = COL_PANEL;
         HorizontalLayoutGroup gpHLG = goldPill.AddComponent<HorizontalLayoutGroup>();
-        gpHLG.padding   = new RectOffset(8, 12, 0, 0);
-        gpHLG.spacing   = 5f;
+        gpHLG.padding   = new RectOffset(22, 33, 0, 0);
+        gpHLG.spacing   = 14f;
         gpHLG.childAlignment       = TextAnchor.MiddleCenter;
         gpHLG.childControlWidth    = true;
         gpHLG.childControlHeight   = false;
         gpHLG.childForceExpandWidth  = false;
         gpHLG.childForceExpandHeight = false;
-        goldPill.GetComponent<RectTransform>().sizeDelta = new Vector2(80f, 34f);
+        goldPill.GetComponent<RectTransform>().sizeDelta = new Vector2(222f, 94f);
         LayoutElement gpLE = goldPill.AddComponent<LayoutElement>();
-        gpLE.preferredHeight = 34f; gpLE.minWidth = 70f; gpLE.flexibleWidth = 0f;
-        createImageSlot(goldPill, "GoldIcon", 18f, 18f, "icon_gold_coin");
+        gpLE.preferredHeight = 94f; gpLE.minWidth = 194f; gpLE.flexibleWidth = 0f;
+        createImageSlot(goldPill, "GoldIcon", 50f, 50f, "icon_gold_coin");
         TMP_Text goldText = createText(goldPill, "GoldText", "340",
             13f, FontStyles.Bold, COL_GOLD, 34f);
 
@@ -156,8 +156,8 @@ public static class ShopScreenBuilder
         GridLayoutGroup glg = goldGrid.AddComponent<GridLayoutGroup>();
         glg.constraint      = GridLayoutGroup.Constraint.FixedColumnCount;
         glg.constraintCount = 2;
-        glg.cellSize        = new Vector2(148f, 100f);
-        glg.spacing         = new Vector2(10f, 10f);
+        glg.cellSize        = new Vector2(410f, 277f);
+        glg.spacing         = new Vector2(28f, 28f);
         glg.childAlignment  = TextAnchor.UpperLeft;
         ContentSizeFitter goldCSF = goldGrid.AddComponent<ContentSizeFitter>();
         goldCSF.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
@@ -202,13 +202,13 @@ public static class ShopScreenBuilder
         cardBg.sprite = loadSprite(bgSprite);
         cardBg.color  = Color.white;
         Button btn = card.AddComponent<Button>();
-        card.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 72f);
+        card.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 199f);
         LayoutElement le = card.AddComponent<LayoutElement>();
-        le.preferredHeight = 72f; le.flexibleWidth = 1f;
+        le.preferredHeight = 199f; le.flexibleWidth = 1f;
 
         HorizontalLayoutGroup hlg = card.AddComponent<HorizontalLayoutGroup>();
-        hlg.padding   = new RectOffset(14, 14, 14, 14);
-        hlg.spacing   = 12f;
+        hlg.padding   = new RectOffset(39, 39, 39, 39);
+        hlg.spacing   = 33f;
         hlg.childAlignment       = TextAnchor.MiddleLeft;
         hlg.childControlWidth    = true;
         hlg.childControlHeight   = true;
@@ -228,7 +228,7 @@ public static class ShopScreenBuilder
             bRT.anchorMax = new Vector2(0f, 1f);
             bRT.pivot     = new Vector2(0f, 0f);
             bRT.anchoredPosition = new Vector2(14f, 4f);
-            bRT.sizeDelta = new Vector2(80f, 20f);
+            bRT.sizeDelta = new Vector2(222f, 55f);
             TMP_Text badgeTxt = createText(badge, "Label", badgeLabel,
                 9f, FontStyles.Bold, new Color(0.784f, 0.753f, 0.973f, 1f), 20f);
             badgeTxt.alignment = TextAlignmentOptions.Center;
@@ -240,16 +240,16 @@ public static class ShopScreenBuilder
         GameObject iconWrap = new GameObject("IconWrap");
         iconWrap.transform.SetParent(card.transform, false);
         iconWrap.AddComponent<Image>().color = iconBgColor;
-        iconWrap.GetComponent<RectTransform>().sizeDelta = new Vector2(44f, 44f);
+        iconWrap.GetComponent<RectTransform>().sizeDelta = new Vector2(122f, 122f);
         LayoutElement iwLE = iconWrap.AddComponent<LayoutElement>();
-        iwLE.preferredWidth = 44f; iwLE.minWidth = 44f; iwLE.preferredHeight = 44f;
-        createImageSlot(iconWrap, "Icon", 28f, 28f, iconSprite);
+        iwLE.preferredWidth = 122f; iwLE.minWidth = 122f; iwLE.preferredHeight = 122f;
+        createImageSlot(iconWrap, "Icon", 78f, 78f, iconSprite);
 
         // Text stack
         GameObject textStack = new GameObject("TextStack");
         textStack.transform.SetParent(card.transform, false);
         VerticalLayoutGroup tsVLG = textStack.AddComponent<VerticalLayoutGroup>();
-        tsVLG.spacing = 2f;
+        tsVLG.spacing = 6f;
         tsVLG.childControlWidth = true; tsVLG.childControlHeight = false;
         tsVLG.childForceExpandWidth = true;
         textStack.AddComponent<LayoutElement>().flexibleWidth = 1f;
@@ -268,9 +268,9 @@ public static class ShopScreenBuilder
         priceBg.sprite = loadSprite("btn_buy_purple");
         priceBg.color  = Color.white;
         priceBtn.AddComponent<Button>();
-        priceBtn.GetComponent<RectTransform>().sizeDelta = new Vector2(68f, 36f);
+        priceBtn.GetComponent<RectTransform>().sizeDelta = new Vector2(188f, 100f);
         LayoutElement pLE = priceBtn.AddComponent<LayoutElement>();
-        pLE.preferredWidth = 68f; pLE.minWidth = 60f; pLE.preferredHeight = 36f;
+        pLE.preferredWidth = 188f; pLE.minWidth = 166f; pLE.preferredHeight = 100f;
         TMP_Text priceText = createText(priceBtn, "PriceLabel", price,
             11f, FontStyles.Bold, Color.white, 36f);
         priceText.alignment = TextAlignmentOptions.Center;
@@ -291,8 +291,8 @@ public static class ShopScreenBuilder
 
         VerticalLayoutGroup vlg = card.AddComponent<VerticalLayoutGroup>();
         vlg.childAlignment        = TextAnchor.MiddleCenter;
-        vlg.padding               = new RectOffset(10, 10, 12, 12);
-        vlg.spacing               = 4f;
+        vlg.padding               = new RectOffset(28, 28, 33, 33);
+        vlg.spacing               = 11f;
         vlg.childControlWidth     = true;
         vlg.childControlHeight    = false;
         vlg.childForceExpandWidth = true;
@@ -318,8 +318,8 @@ public static class ShopScreenBuilder
         Image buyBg = buyBtn.AddComponent<Image>();
         buyBg.sprite = loadSprite(isBest ? "btn_buy_gold" : "btn_buy_gold_outline");
         buyBg.color  = Color.white;
-        buyBtn.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 28f);
-        buyBtn.AddComponent<LayoutElement>().preferredHeight = 28f;
+        buyBtn.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 78f);
+        buyBtn.AddComponent<LayoutElement>().preferredHeight = 78f;
         TMP_Text buyLabel = createText(buyBtn, "Label", "Buy",
             11f, FontStyles.Bold,
             isBest ? new Color(0.353f, 0.251f, 0f, 1f)
