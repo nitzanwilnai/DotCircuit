@@ -475,7 +475,7 @@ public static class Logic
             if (gd.StackSize[s] > 0) { anyStacks = true; break; }
         }
 
-        if (!anyDots && gd.OnTrackCount == 0 && !anyStacks)
+        if (!anyDots)
         {
             gd.WinTimer += dt;
             if (gd.WinTimer >= bal.WinDelay)
