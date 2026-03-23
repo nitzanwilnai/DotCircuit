@@ -119,25 +119,37 @@ public class ScreenshotHelper : MonoBehaviour
         SaveScreenshot(Path.Combine(s_saveDir, "03_gameplay.png"));
         Debug.Log("[ScreenshotHelper] Captured 03_gameplay");
 
-        // 4. Shop — use reflection to call Game.setMenuState
+        // 4. Level Complete — force win state
+        if (allGames.Length > 0)
+        {
+            var gd = getGameData(allGames[0]);
+            if (gd != null)
+                gd.GameState = GAME_STATE.WON;
+        }
+        yield return new WaitForSeconds(2f);
+        yield return new WaitForEndOfFrame();
+        SaveScreenshot(Path.Combine(s_saveDir, "04_level_complete.png"));
+        Debug.Log("[ScreenshotHelper] Captured 04_level_complete");
+
+        // 5. Shop
         if (allGames.Length > 0)
         {
             invokeSetMenuState(allGames[0], MENU_STATE.SHOP);
         }
         yield return new WaitForSeconds(1f);
         yield return new WaitForEndOfFrame();
-        SaveScreenshot(Path.Combine(s_saveDir, "04_shop.png"));
-        Debug.Log("[ScreenshotHelper] Captured 04_shop");
+        SaveScreenshot(Path.Combine(s_saveDir, "05_shop.png"));
+        Debug.Log("[ScreenshotHelper] Captured 05_shop");
 
-        // 5. Settings
+        // 6. Settings
         if (allGames.Length > 0)
         {
             invokeSetMenuState(allGames[0], MENU_STATE.SETTINGS);
         }
         yield return new WaitForSeconds(1f);
         yield return new WaitForEndOfFrame();
-        SaveScreenshot(Path.Combine(s_saveDir, "05_settings.png"));
-        Debug.Log("[ScreenshotHelper] Captured 05_settings");
+        SaveScreenshot(Path.Combine(s_saveDir, "06_settings.png"));
+        Debug.Log("[ScreenshotHelper] Captured 06_settings");
 
         WriteDone();
         Destroy(gameObject);

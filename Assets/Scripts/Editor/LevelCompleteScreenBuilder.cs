@@ -72,9 +72,9 @@ public static class LevelCompleteScreenBuilder
         Image star0 = createImageSlot(starsRow, "Star0", 110f, 110f);
         Image star1 = createImageSlot(starsRow, "Star1", 110f, 110f);
         Image star2 = createImageSlot(starsRow, "Star2", 110f, 110f);
-        loadSprite(star0, "star_filled");
-        loadSprite(star1, "star_filled");
-        loadSprite(star2, "star_empty");
+        loadSprite(star0, "star_filled"); star0.preserveAspect = true;
+        loadSprite(star1, "star_filled"); star1.preserveAspect = true;
+        loadSprite(star2, "star_empty");  star2.preserveAspect = true;
 
         // Stars hint
         createText(container, "StarsHint", "Clear without powerups for 3 stars",
@@ -94,7 +94,9 @@ public static class LevelCompleteScreenBuilder
         GameObject goldLeft = createVerticalStack(goldPanel, "GoldLeft");
         createText(goldLeft, "GoldEarnedLabel", "Gold earned", 33f, FontStyles.Normal, COL_TEXT_MUTED, height: 50f);
         GameObject goldAmountRow = createHorizontalGroup(goldLeft, "GoldAmountRow", 17f, height: 83f);
-        createImageSlot(goldAmountRow, "GoldCoin", 60f, 60f);
+        Image goldCoinImg = createImageSlot(goldAmountRow, "GoldCoin", 60f, 60f);
+        loadSprite(goldCoinImg, "gold_coin");
+        goldCoinImg.preserveAspect = true;
         TMP_Text goldEarnedText = createText(goldAmountRow, "GoldEarned", "20", 61f, FontStyles.Normal, COL_GOLD, height: 83f);
 
         GameObject goldRight = createVerticalStack(goldPanel, "GoldRight");
@@ -114,6 +116,7 @@ public static class LevelCompleteScreenBuilder
         adHLG.childForceExpandWidth = false;
 
         Image adIcon = createImageSlot(adButton, "AdIcon", 89f, 89f);
+        adIcon.preserveAspect = true;
         GameObject adTextStack = createVerticalStack(adButton, "AdTextStack");
         LayoutElement adTextLE = adTextStack.AddComponent<LayoutElement>();
         adTextLE.flexibleWidth = 1f;
@@ -121,7 +124,9 @@ public static class LevelCompleteScreenBuilder
         createText(adTextStack, "AdSubText", "Double your gold reward", 30f, FontStyles.Normal, COL_TEXT_MUTED, height: 44f);
 
         GameObject adRewardRow = createHorizontalGroup(adButton, "AdRewardRow", 11f, height: 78f);
-        createImageSlot(adRewardRow, "AdCoinIcon", 50f, 50f);
+        Image adCoinIcon = createImageSlot(adRewardRow, "AdCoinIcon", 50f, 50f);
+        loadSprite(adCoinIcon, "gold_coin");
+        adCoinIcon.preserveAspect = true;
         TMP_Text adRewardText = createText(adRewardRow, "AdReward", "40", 39f, FontStyles.Bold, COL_GOLD, height: 78f);
 
         // Claimed label
@@ -316,6 +321,8 @@ public static class LevelCompleteScreenBuilder
 
         Image iconImg = createImageSlot(chip, "Icon", 78f, 78f);
         loadSprite(iconImg, spriteName);
+        iconImg.preserveAspect = true;
+        iconImg.GetComponent<LayoutElement>().flexibleWidth = 0f;
 
         TMP_Text countText = createText(chip, "Count", "+1", 30f, FontStyles.Normal, COL_TEXT_MUTED, height: 44f);
         countText.alignment = TextAlignmentOptions.Center;

@@ -65,6 +65,7 @@ public class Game : Singleton<Game>
             if (!m_levelCompleteScreen.gameObject.activeSelf)
             {
                 m_board.Hide(m_balance);
+                if (m_gameHUD != null) m_gameHUD.Hide();
                 int goldEarned = 20;
                 m_metaData.TotalGold += goldEarned;
                 m_metaData.LevelStars[m_gameData.CurrentLevel] = 3;
