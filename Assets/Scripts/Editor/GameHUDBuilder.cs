@@ -42,9 +42,17 @@ public static class GameHUDBuilder
 
         GUIRef guiRef = root.AddComponent<GUIRef>();
 
+        // Safe area
+        GameObject safeArea = new GameObject("SafeArea");
+        safeArea.transform.SetParent(root.transform, false);
+        RectTransform saRT = safeArea.AddComponent<RectTransform>();
+        saRT.anchorMin = Vector2.zero; saRT.anchorMax = Vector2.one;
+        saRT.offsetMin = Vector2.zero; saRT.offsetMax = Vector2.zero;
+        safeArea.AddComponent<SafeAreaHandler>();
+
         // ── TOP BAR ─────────────────────────────────────────────────────────
         GameObject topBar = new GameObject("TopBar");
-        topBar.transform.SetParent(root.transform, false);
+        topBar.transform.SetParent(safeArea.transform, false);
         RectTransform topRT = topBar.AddComponent<RectTransform>();
         topRT.anchorMin = new Vector2(0f, 1f);
         topRT.anchorMax = new Vector2(1f, 1f);
@@ -120,7 +128,7 @@ public static class GameHUDBuilder
 
         // ── POWERUP TRAY ────────────────────────────────────────────────────
         GameObject puTray = new GameObject("PowerupTray");
-        puTray.transform.SetParent(root.transform, false);
+        puTray.transform.SetParent(safeArea.transform, false);
         RectTransform puRT = puTray.AddComponent<RectTransform>();
         puRT.anchorMin = new Vector2(0f, 0f);
         puRT.anchorMax = new Vector2(1f, 0f);
@@ -156,7 +164,7 @@ public static class GameHUDBuilder
 
         // ── DEADLOCK MODAL ──────────────────────────────────────────────────
         GameObject modal = new GameObject("DeadlockModal");
-        modal.transform.SetParent(root.transform, false);
+        modal.transform.SetParent(safeArea.transform, false);
         RectTransform modalRT = modal.AddComponent<RectTransform>();
         modalRT.anchorMin        = new Vector2(0.5f, 0.5f);
         modalRT.anchorMax        = new Vector2(0.5f, 0.5f);

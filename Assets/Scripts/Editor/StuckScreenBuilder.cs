@@ -43,8 +43,16 @@ public static class StuckScreenBuilder
 
         GUIRef guiRef = root.AddComponent<GUIRef>();
 
+        // Safe area for modal panels
+        GameObject safeArea = new GameObject("SafeArea");
+        safeArea.transform.SetParent(root.transform, false);
+        RectTransform saRT = safeArea.AddComponent<RectTransform>();
+        saRT.anchorMin = Vector2.zero; saRT.anchorMax = Vector2.one;
+        saRT.offsetMin = Vector2.zero; saRT.offsetMax = Vector2.zero;
+        safeArea.AddComponent<SafeAreaHandler>();
+
         // ── NORMAL PANEL ────────────────────────────────────────────────────
-        GameObject normalPanel = createCentredModal(root, "NormalPanel", 886f, "stuck_panel");
+        GameObject normalPanel = createCentredModal(safeArea, "NormalPanel", 886f, "stuck_panel");
 
         VerticalLayoutGroup npVLG = normalPanel.AddComponent<VerticalLayoutGroup>();
         npVLG.childAlignment       = TextAnchor.UpperCenter;
@@ -133,7 +141,7 @@ public static class StuckScreenBuilder
         quitBtn.transition = Selectable.Transition.None;
 
         // ── HARD WALL PANEL ─────────────────────────────────────────────────
-        GameObject hardWallPanel = createCentredModal(root, "HardWallPanel", 886f,
+        GameObject hardWallPanel = createCentredModal(safeArea, "HardWallPanel", 886f,
             "stuck_panel_hardwall");
 
         VerticalLayoutGroup hwVLG = hardWallPanel.AddComponent<VerticalLayoutGroup>();

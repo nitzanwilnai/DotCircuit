@@ -41,9 +41,17 @@ public static class LevelCompleteScreenBuilder
         GameObject backdrop = createPanel(root, "Backdrop", COL_BG, 0f);
         stretchFull(backdrop);
 
+        // Safe area
+        GameObject safeArea = new GameObject("SafeArea");
+        safeArea.transform.SetParent(root.transform, false);
+        RectTransform saRT = safeArea.AddComponent<RectTransform>();
+        saRT.anchorMin = Vector2.zero; saRT.anchorMax = Vector2.one;
+        saRT.offsetMin = Vector2.zero; saRT.offsetMax = Vector2.zero;
+        safeArea.AddComponent<SafeAreaHandler>();
+
         // Container
         GameObject container = new GameObject("Container");
-        container.transform.SetParent(root.transform, false);
+        container.transform.SetParent(safeArea.transform, false);
         RectTransform containerRT = container.AddComponent<RectTransform>();
         containerRT.anchorMin = new Vector2(0.5f, 0f);
         containerRT.anchorMax = new Vector2(0.5f, 1f);

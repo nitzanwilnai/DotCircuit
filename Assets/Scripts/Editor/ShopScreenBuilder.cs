@@ -46,9 +46,17 @@ public static class ShopScreenBuilder
         // Full-screen background
         createBg(root, COL_BG);
 
-        // Scroll view fills screen
+        // Safe area
+        GameObject safeArea = new GameObject("SafeArea");
+        safeArea.transform.SetParent(root.transform, false);
+        RectTransform saRT = safeArea.AddComponent<RectTransform>();
+        saRT.anchorMin = Vector2.zero; saRT.anchorMax = Vector2.one;
+        saRT.offsetMin = Vector2.zero; saRT.offsetMax = Vector2.zero;
+        safeArea.AddComponent<SafeAreaHandler>();
+
+        // Scroll view fills safe area
         GameObject scrollView = new GameObject("ScrollView");
-        scrollView.transform.SetParent(root.transform, false);
+        scrollView.transform.SetParent(safeArea.transform, false);
         ScrollRect sr = scrollView.AddComponent<ScrollRect>();
         sr.horizontal = false; sr.vertical = true;
         sr.scrollSensitivity = 83f;

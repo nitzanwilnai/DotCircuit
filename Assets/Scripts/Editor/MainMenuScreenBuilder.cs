@@ -45,9 +45,10 @@ public static class MainMenuScreenBuilder
         setupCanvas(root);
 
         createFullStretchImage(root, "Background", COL_BG);
+        GameObject safeArea = createSafeArea(root);
 
-        // ── Top bar (anchored to top of root, full width) ───────────────────
-        GameObject topBar = createAnchoredBar(root, "TopBar", true, 100f, 44f);
+        // ── Top bar (anchored to top of safe area, full width) ──────────────
+        GameObject topBar = createAnchoredBar(safeArea, "TopBar", true, 100f, 44f);
         topBar.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
 
         // Gold pill
@@ -71,7 +72,7 @@ public static class MainMenuScreenBuilder
 
         // ── Content container (between top bar and bottom nav) ──────────────
         GameObject container = new GameObject("Container");
-        container.transform.SetParent(root.transform, false);
+        container.transform.SetParent(safeArea.transform, false);
         RectTransform containerRT = container.AddComponent<RectTransform>();
         containerRT.anchorMin = new Vector2(0f, 0f);
         containerRT.anchorMax = new Vector2(1f, 1f);
@@ -241,9 +242,10 @@ public static class MainMenuScreenBuilder
         setupCanvas(root);
 
         createFullStretchImage(root, "Background", COL_BG);
+        GameObject safeAreaLS = createSafeArea(root);
 
-        // ── Top bar (anchored to top of root, full width) ───────────────────
-        GameObject topBarLS = createAnchoredBar(root, "TopBar", true, 100f, 44f);
+        // ── Top bar (anchored to top of safe area, full width) ──────────────
+        GameObject topBarLS = createAnchoredBar(safeAreaLS, "TopBar", true, 100f, 44f);
         topBarLS.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
 
         // Back button
@@ -274,9 +276,9 @@ public static class MainMenuScreenBuilder
         createImageSlot(goldPill, "GoldCoinIconLS", 60f, 60f, "icon_gold_coin");
         TMP_Text goldTextLS = createText(goldPill, "Gold", "0", 40f, FontStyles.Bold, COL_GOLD, 100f);
 
-        // ── Content container (between top bar and bottom nav) ──────────────
+        // ── Content container (between top bar and bottom) ──────────────────
         GameObject container = new GameObject("Container");
-        container.transform.SetParent(root.transform, false);
+        container.transform.SetParent(safeAreaLS.transform, false);
         RectTransform containerRT = container.AddComponent<RectTransform>();
         containerRT.anchorMin = new Vector2(0f, 0f);
         containerRT.anchorMax = new Vector2(1f, 1f);
@@ -421,6 +423,20 @@ public static class MainMenuScreenBuilder
         hlg.childForceExpandHeight = false;
         hlg.spacing = 0f;
         return go;
+    }
+
+    /// <summary>Creates a SafeArea panel as child of root. All content should be parented to this.</summary>
+    static GameObject createSafeArea(GameObject root)
+    {
+        GameObject safeArea = new GameObject("SafeArea");
+        safeArea.transform.SetParent(root.transform, false);
+        RectTransform rt = safeArea.AddComponent<RectTransform>();
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = Vector2.zero;
+        rt.offsetMax = Vector2.zero;
+        safeArea.AddComponent<SafeAreaHandler>();
+        return safeArea;
     }
 
     static void setupCanvas(GameObject root)
