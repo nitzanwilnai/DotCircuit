@@ -248,21 +248,7 @@ public static class MainMenuScreenBuilder
         GameObject topBarLS = createAnchoredBar(safeAreaLS, "TopBar", true, 100f, 44f);
         topBarLS.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
 
-        // Back button
-        GameObject backBtn = new GameObject("NavHome");
-        backBtn.transform.SetParent(topBarLS.transform, false);
-        backBtn.AddComponent<Image>().color = COL_PANEL;
-        Button backBtnComp = backBtn.AddComponent<Button>();
-        backBtn.GetComponent<RectTransform>().sizeDelta = new Vector2(100f, 100f);
-        LayoutElement backLE = backBtn.AddComponent<LayoutElement>();
-        backLE.preferredWidth = 100f; backLE.minWidth = 100f;
-        backLE.preferredHeight = 100f; backLE.flexibleWidth = 0f;
-        TMP_Text backText = createText(backBtn, "Label", "< Back", 36f, FontStyles.Bold, COL_TEXT_PRIMARY, 100f);
-        backText.alignment = TextAlignmentOptions.Center;
-        stretchFull(backText.gameObject);
-
-        createText(topBarLS, "ScreenTitle", "Levels", 44f, FontStyles.Bold, COL_TEXT_PRIMARY, 100f);
-        createFlexSpacer(topBarLS);
+        // Gold pill (left side)
         GameObject goldPill = createRoundedPanel(topBarLS, "GoldPill", COL_PANEL, 100f, 220f);
         goldPill.GetComponent<LayoutElement>().flexibleWidth = 0f;
         HorizontalLayoutGroup gpHLG = goldPill.AddComponent<HorizontalLayoutGroup>();
@@ -275,6 +261,24 @@ public static class MainMenuScreenBuilder
         gpHLG.childForceExpandHeight = false;
         createImageSlot(goldPill, "GoldCoinIconLS", 60f, 60f, "icon_gold_coin");
         TMP_Text goldTextLS = createText(goldPill, "Gold", "0", 40f, FontStyles.Bold, COL_GOLD, 100f);
+
+        createFlexSpacer(topBarLS);
+        TMP_Text lsTitle = createText(topBarLS, "ScreenTitle", "Levels", 44f, FontStyles.Bold, COL_TEXT_PRIMARY, 100f);
+        lsTitle.alignment = TextAlignmentOptions.Center;
+        createFlexSpacer(topBarLS);
+
+        // Close button (right side)
+        GameObject closeBtn = new GameObject("NavHome");
+        closeBtn.transform.SetParent(topBarLS.transform, false);
+        closeBtn.AddComponent<Image>().color = COL_PANEL;
+        Button backBtnComp = closeBtn.AddComponent<Button>();
+        closeBtn.GetComponent<RectTransform>().sizeDelta = new Vector2(100f, 100f);
+        LayoutElement closeLE = closeBtn.AddComponent<LayoutElement>();
+        closeLE.preferredWidth = 100f; closeLE.minWidth = 100f;
+        closeLE.preferredHeight = 100f; closeLE.flexibleWidth = 0f;
+        TMP_Text closeText = createText(closeBtn, "Label", "\u2715", 44f, FontStyles.Normal, COL_TEXT_PRIMARY, 100f);
+        closeText.alignment = TextAlignmentOptions.Center;
+        stretchFull(closeText.gameObject);
 
         // ── Content container (between top bar and bottom) ──────────────────
         GameObject container = new GameObject("Container");

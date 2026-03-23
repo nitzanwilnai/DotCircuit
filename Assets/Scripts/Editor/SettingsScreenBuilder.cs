@@ -91,14 +91,16 @@ public static class SettingsScreenBuilder
         topBar.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(0, 0, 14, 6);
         topBar.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
 
-        Button backBtn = createIconBtn(topBar, "BackButton", "btn_back", 94f);
+        // Fixed spacer to balance close button on right
+        addFixedSpacer(topBar, 94f);
         createFlexSpacer(topBar);
         TMP_Text titleText = createText(topBar, "ScreenTitle", "Settings",
             44f, FontStyles.Bold, COL_TEXT_PRIMARY, 94f);
         titleText.alignment = TextAlignmentOptions.Center;
         createFlexSpacer(topBar);
-        // Spacer to balance back button
-        addFixedSpacer(topBar, 94f);
+
+        // Close button (right side)
+        Button backBtn = createCloseBtn(topBar, "BackButton", 94f);
 
         guiRef.EditorAddButton("BackButton", backBtn);
 
@@ -387,6 +389,29 @@ public static class SettingsScreenBuilder
         le.preferredWidth = size; le.minWidth = size;
         le.preferredHeight = size; le.minHeight = size;
         le.flexibleWidth = 0f;
+        return btn;
+    }
+
+    static Button createCloseBtn(GameObject parent, string name, float size)
+    {
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(parent.transform, false);
+        go.AddComponent<Image>().color = COL_GROUP;
+        Button btn = go.AddComponent<Button>();
+        go.GetComponent<RectTransform>().sizeDelta = new Vector2(size, size);
+        LayoutElement le = go.AddComponent<LayoutElement>();
+        le.preferredWidth = size; le.minWidth = size;
+        le.preferredHeight = size; le.minHeight = size;
+        le.flexibleWidth = 0f;
+        GameObject txtGO = new GameObject("Label");
+        txtGO.transform.SetParent(go.transform, false);
+        TextMeshProUGUI t = txtGO.AddComponent<TextMeshProUGUI>();
+        t.text = "\u2715"; t.fontSize = 44f; t.fontStyle = FontStyles.Normal;
+        t.color = COL_TEXT_PRIMARY;
+        t.alignment = TextAlignmentOptions.Center;
+        RectTransform trt = txtGO.GetComponent<RectTransform>();
+        trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one;
+        trt.offsetMin = Vector2.zero; trt.offsetMax = Vector2.zero;
         return btn;
     }
 
