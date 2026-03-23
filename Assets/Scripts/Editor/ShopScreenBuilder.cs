@@ -461,7 +461,7 @@ public static class ShopScreenBuilder
         GameObject txtGO = new GameObject("Label");
         txtGO.transform.SetParent(go.transform, false);
         TextMeshProUGUI t = txtGO.AddComponent<TextMeshProUGUI>();
-        t.text = "\u2715"; t.fontSize = 44f; t.fontStyle = FontStyles.Normal;
+        t.text = "X"; t.fontSize = 44f; t.fontStyle = FontStyles.Bold;
         t.color = COL_TEXT_PRIMARY;
         t.alignment = TextAlignmentOptions.Center;
         RectTransform trt = txtGO.GetComponent<RectTransform>();

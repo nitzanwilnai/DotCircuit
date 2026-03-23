@@ -276,7 +276,7 @@ public static class MainMenuScreenBuilder
         LayoutElement closeLE = closeBtn.AddComponent<LayoutElement>();
         closeLE.preferredWidth = 100f; closeLE.minWidth = 100f;
         closeLE.preferredHeight = 100f; closeLE.flexibleWidth = 0f;
-        TMP_Text closeText = createText(closeBtn, "Label", "\u2715", 44f, FontStyles.Normal, COL_TEXT_PRIMARY, 100f);
+        TMP_Text closeText = createText(closeBtn, "Label", "X", 44f, FontStyles.Bold, COL_TEXT_PRIMARY, 100f);
         closeText.alignment = TextAlignmentOptions.Center;
         stretchFull(closeText.gameObject);
 
