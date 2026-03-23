@@ -113,7 +113,7 @@ public static class MainMenuScreenBuilder
             le.minWidth = 33f; le.minHeight = 33f;
         }
 
-        TMP_Text titleText = createText(hero, "GameTitle",    "Dot Drop",      95f, FontStyles.Bold,   COL_TEXT_PRIMARY, 130f);
+        TMP_Text titleText = createText(hero, "GameTitle",    "Dot Circuit",      95f, FontStyles.Bold,   COL_TEXT_PRIMARY, 130f);
         titleText.alignment = TextAlignmentOptions.Center;
         TMP_Text subtitleText = createText(hero, "GameSubtitle", "Sort · Clear · Win",  33f, FontStyles.Normal, COL_TEXT_MUTED,   56f);
         subtitleText.alignment = TextAlignmentOptions.Center;

@@ -153,7 +153,7 @@ public static class SettingsScreenBuilder
 
         // ── VERSION ───────────────────────────────────────────────────────────
         TMP_Text versionText = createText(content, "VersionText",
-            "Dot Drop v1.0.0 · Build 1",
+            "Dot Circuit v1.0.0 · Build 1",
             28f, FontStyles.Normal, COL_VERSION, 61f);
         versionText.alignment = TextAlignmentOptions.Center;
         guiRef.EditorAddText("VersionText", versionText);

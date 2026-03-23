@@ -103,7 +103,7 @@ public class SettingsScreen : MonoBehaviour
 
         // Set version string
         m_versionText.text =
-            $"Dot Drop v{Application.version} · Build {getBuildNumber()}";
+            $"Dot Circuit v{Application.version} · Build {getBuildNumber()}";
 
         gameObject.SetActive(false);
     }
