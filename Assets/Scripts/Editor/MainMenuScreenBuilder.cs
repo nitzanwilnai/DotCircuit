@@ -283,25 +283,28 @@ public static class MainMenuScreenBuilder
         containerRT.anchorMin = new Vector2(0f, 0f);
         containerRT.anchorMax = new Vector2(1f, 1f);
         containerRT.offsetMin = new Vector2(0f, 32f);
-        containerRT.offsetMax = new Vector2(0f, -320f);  // clear top bar + back button + margin
+        containerRT.offsetMax = new Vector2(0f, -200f);  // clear top bar (100+44+56 buffer)
 
         VerticalLayoutGroup vlgLS = container.AddComponent<VerticalLayoutGroup>();
         vlgLS.childAlignment       = TextAnchor.UpperCenter;
-        vlgLS.spacing              = 33f;
-        vlgLS.padding              = new RectOffset(55, 55, 32, 32);
+        vlgLS.spacing              = 0f;
+        vlgLS.padding              = new RectOffset(55, 55, 16, 32);
         vlgLS.childControlWidth    = true;
-        vlgLS.childControlHeight   = false;
+        vlgLS.childControlHeight   = true;
         vlgLS.childForceExpandWidth  = true;
         vlgLS.childForceExpandHeight = false;
 
         // ── Chapter 1 ───────────────────────────────────────────────────────
         createText(container, "Chapter1Label", "Chapter 1 — Intro",
-            30f, FontStyles.Normal, COL_TEXT_MUTED, 50f);
+            30f, FontStyles.Normal, COL_TEXT_MUTED, 44f);
+        addSpacer(container, 12f);
         GameObject grid1 = createGridContainer(container, "Grid1", COLS, 22f);
 
+        addSpacer(container, 36f);
         // ── Chapter 2 ───────────────────────────────────────────────────────
         createText(container, "Chapter2Label", "Chapter 2 — Strategy",
-            30f, FontStyles.Normal, COL_TEXT_MUTED, 50f);
+            30f, FontStyles.Normal, COL_TEXT_MUTED, 44f);
+        addSpacer(container, 12f);
         GameObject grid2 = createGridContainer(container, "Grid2", COLS, 22f);
 
         // ── Build level cells ───────────────────────────────────────────────
