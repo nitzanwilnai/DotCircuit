@@ -5,7 +5,7 @@ using UnityEditor;
 using TMPro;
 
 /// <summary>
-/// Editor tool: builds ShopScreen.prefab into Assets/Prefabs/UI/.
+/// Editor tool: builds ShopScreen.prefab into Assets/Resources/UI/.
 /// Run via menu: DOD / UI / Build ShopScreen Prefab
 ///
 /// Layout (scrollable full screen):
@@ -51,7 +51,7 @@ public static class ShopScreenBuilder
         scrollView.transform.SetParent(root.transform, false);
         ScrollRect sr = scrollView.AddComponent<ScrollRect>();
         sr.horizontal = false; sr.vertical = true;
-        sr.scrollSensitivity = 30f;
+        sr.scrollSensitivity = 83f;
         stretchFull(scrollView);
 
         // Viewport
@@ -65,7 +65,7 @@ public static class ShopScreenBuilder
         GameObject content = new GameObject("Content");
         content.transform.SetParent(viewport.transform, false);
         VerticalLayoutGroup vlg = content.AddComponent<VerticalLayoutGroup>();
-        vlg.padding              = new RectOffset(39, 39, 0, 66);
+        vlg.padding              = new RectOffset(14, 14, 0, 24);
         vlg.spacing              = 33f;
         vlg.childControlWidth    = true;
         vlg.childControlHeight   = false;
@@ -84,14 +84,14 @@ public static class ShopScreenBuilder
         GUIRef guiRef = root.AddComponent<GUIRef>();
 
         // ── TOP BAR ───────────────────────────────────────────────────────────
-        GameObject topBar = createHRow(content, "TopBar", 8f, 56f);
-        topBar.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(0, 0, 39, 17);
+        GameObject topBar = createHRow(content, "TopBar", 22f, 155f);
+        topBar.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(0, 0, 14, 6);
         topBar.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
 
-        Button backBtn = createIconBtn(topBar, "BackButton", "btn_back", 34f);
+        Button backBtn = createIconBtn(topBar, "BackButton", "btn_back", 94f);
         createFlexSpacer(topBar);
         TMP_Text titleText = createText(topBar, "ScreenTitle", "Shop",
-            16f, FontStyles.Bold, COL_TEXT_PRIMARY, 34f);
+            44f, FontStyles.Bold, COL_TEXT_PRIMARY, 94f);
         titleText.alignment = TextAlignmentOptions.Center;
         createFlexSpacer(topBar);
 
@@ -100,7 +100,7 @@ public static class ShopScreenBuilder
         goldPill.transform.SetParent(topBar.transform, false);
         goldPill.AddComponent<Image>().color = COL_PANEL;
         HorizontalLayoutGroup gpHLG = goldPill.AddComponent<HorizontalLayoutGroup>();
-        gpHLG.padding   = new RectOffset(22, 33, 0, 0);
+        gpHLG.padding   = new RectOffset(8, 12, 0, 0);
         gpHLG.spacing   = 14f;
         gpHLG.childAlignment       = TextAnchor.MiddleCenter;
         gpHLG.childControlWidth    = true;
@@ -112,7 +112,7 @@ public static class ShopScreenBuilder
         gpLE.preferredHeight = 94f; gpLE.minWidth = 194f; gpLE.flexibleWidth = 0f;
         createImageSlot(goldPill, "GoldIcon", 50f, 50f, "icon_gold_coin");
         TMP_Text goldText = createText(goldPill, "GoldText", "340",
-            13f, FontStyles.Bold, COL_GOLD, 34f);
+            36f, FontStyles.Bold, COL_GOLD, 94f);
 
         guiRef.EditorAddButton("BackButton", backBtn);
         guiRef.EditorAddText("GoldText",    goldText);
@@ -179,7 +179,7 @@ public static class ShopScreenBuilder
 
         // Restore link
         TMP_Text restoreText = createText(content, "RestoreButton",
-            "Restore purchases", 12f, FontStyles.Normal, COL_TEXT_MUTED, 32f);
+            "Restore purchases", 33f, FontStyles.Normal, COL_TEXT_MUTED, 89f);
         restoreText.alignment = TextAlignmentOptions.Center;
         Button restoreBtn = restoreText.gameObject.AddComponent<Button>();
         restoreBtn.transition = Selectable.Transition.None;
@@ -207,7 +207,7 @@ public static class ShopScreenBuilder
         le.preferredHeight = 199f; le.flexibleWidth = 1f;
 
         HorizontalLayoutGroup hlg = card.AddComponent<HorizontalLayoutGroup>();
-        hlg.padding   = new RectOffset(39, 39, 39, 39);
+        hlg.padding   = new RectOffset(14, 14, 14, 14);
         hlg.spacing   = 33f;
         hlg.childAlignment       = TextAnchor.MiddleLeft;
         hlg.childControlWidth    = true;
@@ -227,10 +227,10 @@ public static class ShopScreenBuilder
             bRT.anchorMin = new Vector2(0f, 1f);
             bRT.anchorMax = new Vector2(0f, 1f);
             bRT.pivot     = new Vector2(0f, 0f);
-            bRT.anchoredPosition = new Vector2(14f, 4f);
+            bRT.anchoredPosition = new Vector2(39f, 11f);
             bRT.sizeDelta = new Vector2(222f, 55f);
             TMP_Text badgeTxt = createText(badge, "Label", badgeLabel,
-                9f, FontStyles.Bold, new Color(0.784f, 0.753f, 0.973f, 1f), 20f);
+                25f, FontStyles.Bold, new Color(0.784f, 0.753f, 0.973f, 1f), 55f);
             badgeTxt.alignment = TextAlignmentOptions.Center;
             stretchFull(badgeTxt.gameObject);
         }
@@ -255,10 +255,10 @@ public static class ShopScreenBuilder
         textStack.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
         TMP_Text titleTxt = createText(textStack, "Title", title,
-            13f, FontStyles.Bold, new Color(0.933f, 0.933f, 0.973f, 1f), 20f);
+            36f, FontStyles.Bold, new Color(0.933f, 0.933f, 0.973f, 1f), 55f);
         titleTxt.alignment = TextAlignmentOptions.Left;
         TMP_Text subTxt = createText(textStack, "Subtitle", subtitle,
-            10f, FontStyles.Normal, new Color(0.608f, 0.608f, 0.769f, 1f), 14f);
+            28f, FontStyles.Normal, new Color(0.608f, 0.608f, 0.769f, 1f), 39f);
         subTxt.alignment = TextAlignmentOptions.Left;
 
         // Price button
@@ -272,7 +272,7 @@ public static class ShopScreenBuilder
         LayoutElement pLE = priceBtn.AddComponent<LayoutElement>();
         pLE.preferredWidth = 188f; pLE.minWidth = 166f; pLE.preferredHeight = 100f;
         TMP_Text priceText = createText(priceBtn, "PriceLabel", price,
-            11f, FontStyles.Bold, Color.white, 36f);
+            30f, FontStyles.Bold, Color.white, 100f);
         priceText.alignment = TextAlignmentOptions.Center;
         stretchFull(priceText.gameObject);
 
@@ -291,7 +291,7 @@ public static class ShopScreenBuilder
 
         VerticalLayoutGroup vlg = card.AddComponent<VerticalLayoutGroup>();
         vlg.childAlignment        = TextAnchor.MiddleCenter;
-        vlg.padding               = new RectOffset(28, 28, 33, 33);
+        vlg.padding               = new RectOffset(10, 10, 12, 12);
         vlg.spacing               = 11f;
         vlg.childControlWidth     = true;
         vlg.childControlHeight    = false;
@@ -300,16 +300,16 @@ public static class ShopScreenBuilder
         if (isBest)
         {
             TMP_Text bestBadge = createText(card, "BestBadge", "Best value",
-                9f, FontStyles.Bold, new Color(0.961f, 0.784f, 0.259f, 1f), 16f);
+                25f, FontStyles.Bold, new Color(0.961f, 0.784f, 0.259f, 1f), 44f);
             bestBadge.alignment = TextAlignmentOptions.Center;
         }
 
         TMP_Text amountText = createText(card, "Amount", amount,
-            15f, FontStyles.Bold, new Color(0.961f, 0.784f, 0.259f, 1f), 22f);
+            42f, FontStyles.Bold, new Color(0.961f, 0.784f, 0.259f, 1f), 61f);
         amountText.alignment = TextAlignmentOptions.Center;
 
         TMP_Text priceText = createText(card, "Price", price,
-            10f, FontStyles.Normal, new Color(0.608f, 0.608f, 0.769f, 1f), 14f);
+            28f, FontStyles.Normal, new Color(0.608f, 0.608f, 0.769f, 1f), 39f);
         priceText.alignment = TextAlignmentOptions.Center;
 
         // Buy button
@@ -321,9 +321,9 @@ public static class ShopScreenBuilder
         buyBtn.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 78f);
         buyBtn.AddComponent<LayoutElement>().preferredHeight = 78f;
         TMP_Text buyLabel = createText(buyBtn, "Label", "Buy",
-            11f, FontStyles.Bold,
+            30f, FontStyles.Bold,
             isBest ? new Color(0.353f, 0.251f, 0f, 1f)
-                   : new Color(0.961f, 0.784f, 0.259f, 1f), 28f);
+                   : new Color(0.961f, 0.784f, 0.259f, 1f), 78f);
         buyLabel.alignment = TextAlignmentOptions.Center;
         stretchFull(buyLabel.gameObject);
 
@@ -333,7 +333,7 @@ public static class ShopScreenBuilder
     static void createSectionLabel(GameObject parent, string text)
     {
         TMP_Text t = createText(parent, $"{text}Label", text.ToUpper(),
-            11f, FontStyles.Normal, new Color(0.608f, 0.608f, 0.769f, 1f), 20f);
+            30f, FontStyles.Normal, new Color(0.608f, 0.608f, 0.769f, 1f), 55f);
         t.characterSpacing = 60f;
         t.alignment = TextAlignmentOptions.Left;
     }
@@ -354,7 +354,7 @@ public static class ShopScreenBuilder
         CanvasScaler scaler = root.AddComponent<CanvasScaler>();
         scaler.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1080f, 1920f);
-        scaler.matchWidthOrHeight  = 0.5f;
+        scaler.matchWidthOrHeight  = 0.14f;
         root.AddComponent<GraphicRaycaster>();
     }
 

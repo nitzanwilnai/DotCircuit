@@ -5,7 +5,7 @@ using UnityEditor;
 using TMPro;
 
 /// <summary>
-/// Editor tool: builds SettingsScreen.prefab into Assets/Prefabs/UI/.
+/// Editor tool: builds SettingsScreen.prefab into Assets/Resources/UI/.
 /// Run via menu: DOD / UI / Build SettingsScreen Prefab
 ///
 /// Layout (scrollable full screen):
@@ -48,7 +48,7 @@ public static class SettingsScreenBuilder
         scrollView.transform.SetParent(root.transform, false);
         ScrollRect sr = scrollView.AddComponent<ScrollRect>();
         sr.horizontal = false; sr.vertical = true;
-        sr.scrollSensitivity = 30f;
+        sr.scrollSensitivity = 83f;
         stretchFull(scrollView);
 
         GameObject viewport = new GameObject("Viewport");
@@ -60,7 +60,7 @@ public static class SettingsScreenBuilder
         GameObject content = new GameObject("Content");
         content.transform.SetParent(viewport.transform, false);
         VerticalLayoutGroup vlg = content.AddComponent<VerticalLayoutGroup>();
-        vlg.padding              = new RectOffset(39, 39, 0, 89);
+        vlg.padding              = new RectOffset(14, 14, 0, 32);
         vlg.spacing              = 39f;
         vlg.childControlWidth    = true;
         vlg.childControlHeight   = false;
@@ -79,18 +79,18 @@ public static class SettingsScreenBuilder
         GUIRef guiRef = root.AddComponent<GUIRef>();
 
         // ── TOP BAR ───────────────────────────────────────────────────────────
-        GameObject topBar = createHRow(content, "TopBar", 8f, 56f);
-        topBar.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(0, 0, 39, 17);
+        GameObject topBar = createHRow(content, "TopBar", 22f, 155f);
+        topBar.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(0, 0, 14, 6);
         topBar.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
 
-        Button backBtn = createIconBtn(topBar, "BackButton", "btn_back", 34f);
+        Button backBtn = createIconBtn(topBar, "BackButton", "btn_back", 94f);
         createFlexSpacer(topBar);
         TMP_Text titleText = createText(topBar, "ScreenTitle", "Settings",
-            16f, FontStyles.Bold, COL_TEXT_PRIMARY, 34f);
+            44f, FontStyles.Bold, COL_TEXT_PRIMARY, 94f);
         titleText.alignment = TextAlignmentOptions.Center;
         createFlexSpacer(topBar);
         // Spacer to balance back button
-        addFixedSpacer(topBar, 34f);
+        addFixedSpacer(topBar, 94f);
 
         guiRef.EditorAddButton("BackButton", backBtn);
 
@@ -144,7 +144,7 @@ public static class SettingsScreenBuilder
         // ── VERSION ───────────────────────────────────────────────────────────
         TMP_Text versionText = createText(content, "VersionText",
             "Dot Drop v1.0.0 · Build 1",
-            10f, FontStyles.Normal, COL_VERSION, 22f);
+            28f, FontStyles.Normal, COL_VERSION, 61f);
         versionText.alignment = TextAlignmentOptions.Center;
         guiRef.EditorAddText("VersionText", versionText);
 
@@ -161,7 +161,7 @@ public static class SettingsScreenBuilder
         GameObject row = new GameObject(name);
         row.transform.SetParent(parent.transform, false);
         HorizontalLayoutGroup hlg = row.AddComponent<HorizontalLayoutGroup>();
-        hlg.padding   = new RectOffset(39, 39, 0, 0);
+        hlg.padding   = new RectOffset(14, 14, 0, 0);
         hlg.spacing   = 33f;
         hlg.childAlignment       = TextAnchor.MiddleLeft;
         hlg.childControlWidth    = true;
@@ -182,7 +182,7 @@ public static class SettingsScreenBuilder
 
         // Label
         TMP_Text labelText = createText(row, "Label", label,
-            13f, FontStyles.Normal, COL_TEXT_PRIMARY, 52f);
+            36f, FontStyles.Normal, COL_TEXT_PRIMARY, 144f);
         labelText.GetComponent<LayoutElement>().flexibleWidth = 1f;
 
         // Toggle image (sprite swap)
@@ -209,7 +209,7 @@ public static class SettingsScreenBuilder
         Button btn = row.AddComponent<Button>();
         btn.transition = Selectable.Transition.None;
         HorizontalLayoutGroup hlg = row.AddComponent<HorizontalLayoutGroup>();
-        hlg.padding   = new RectOffset(39, 39, 0, 0);
+        hlg.padding   = new RectOffset(14, 14, 0, 0);
         hlg.spacing   = 33f;
         hlg.childAlignment       = TextAnchor.MiddleLeft;
         hlg.childControlWidth    = true;
@@ -228,7 +228,7 @@ public static class SettingsScreenBuilder
         createImageSlot(iconWrap, "Icon", 50f, 50f, iconSprite);
 
         TMP_Text labelText = createText(row, "Label", label,
-            13f, FontStyles.Normal, COL_TEXT_PRIMARY, 52f);
+            36f, FontStyles.Normal, COL_TEXT_PRIMARY, 144f);
         labelText.GetComponent<LayoutElement>().flexibleWidth = 1f;
 
         // Chevron
@@ -271,7 +271,7 @@ public static class SettingsScreenBuilder
     static void createSectionLabel(GameObject parent, string text)
     {
         TMP_Text t = createText(parent, $"Sec_{text}", text.ToUpper(),
-            11f, FontStyles.Normal, new Color(0.608f, 0.608f, 0.769f, 1f), 18f);
+            30f, FontStyles.Normal, new Color(0.608f, 0.608f, 0.769f, 1f), 50f);
         t.characterSpacing = 60f;
         t.alignment = TextAlignmentOptions.Left;
         t.GetComponent<LayoutElement>().preferredHeight = 50f;
@@ -295,7 +295,7 @@ public static class SettingsScreenBuilder
         CanvasScaler sc = root.AddComponent<CanvasScaler>();
         sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         sc.referenceResolution = new Vector2(1080f, 1920f);
-        sc.matchWidthOrHeight  = 0.5f;
+        sc.matchWidthOrHeight  = 0.14f;
         root.AddComponent<GraphicRaycaster>();
     }
 
