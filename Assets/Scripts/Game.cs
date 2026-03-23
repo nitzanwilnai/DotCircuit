@@ -4,6 +4,8 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using TMPro;
 
+// blah
+
 public class Game : Singleton<Game>
 {
     Balance m_balance = new Balance();
@@ -414,7 +416,7 @@ public class Game : Singleton<Game>
             m_shopScreen = instance.GetComponent<ShopScreen>();
             m_shopScreen.Init();
             m_shopScreen.OnBack             = () => setMenuState(MENU_STATE.MAIN_MENU);
-            m_shopScreen.OnPurchase         = (productId) => Debug.Log($"Purchase: {productId}");
+            m_shopScreen.OnPurchase         = handlePurchase;
             m_shopScreen.OnRestorePurchases = () => Debug.Log("Restore purchases");
         }
         else
@@ -441,6 +443,46 @@ public class Game : Singleton<Game>
         {
             Debug.LogWarning("SettingsScreen prefab not found. Run DOD/UI/Build All Menu Prefabs.");
         }
+    }
+
+    // --- Shop purchase handler (free for now, wire IAP later) ---
+
+    void handlePurchase(string productId)
+    {
+        switch (productId)
+        {
+            case ShopScreen.PRODUCT_BUNDLE:
+                m_metaData.BumperCount   += 5;
+                m_metaData.WildcardCount += 3;
+                m_metaData.BombCount     += 3;
+                break;
+            case ShopScreen.PRODUCT_BUMPER:
+                m_metaData.BumperCount += 5;
+                break;
+            case ShopScreen.PRODUCT_WILDCARD:
+                m_metaData.WildcardCount += 3;
+                break;
+            case ShopScreen.PRODUCT_BOMB:
+                m_metaData.BombCount += 3;
+                break;
+            case ShopScreen.PRODUCT_GOLD_100:
+                m_metaData.TotalGold += 100;
+                break;
+            case ShopScreen.PRODUCT_GOLD_250:
+                m_metaData.TotalGold += 250;
+                break;
+            case ShopScreen.PRODUCT_GOLD_600:
+                m_metaData.TotalGold += 600;
+                break;
+            case ShopScreen.PRODUCT_GOLD_1400:
+                m_metaData.TotalGold += 1400;
+                break;
+        }
+        saveMetaData();
+        // Refresh the shop screen with updated gold
+        if (m_shopScreen != null && m_shopScreen.gameObject.activeSelf)
+            m_shopScreen.Show(m_metaData.TotalGold);
+        Debug.Log($"[Shop] Purchased {productId} (free)");
     }
 
     // --- Stuck screen handlers ---

@@ -158,7 +158,7 @@ public static class ShopScreenBuilder
         glg.constraintCount = 2;
         glg.cellSize        = new Vector2(487f, 277f);
         glg.spacing         = new Vector2(28f, 28f);
-        glg.childAlignment  = TextAnchor.UpperLeft;
+        glg.childAlignment  = TextAnchor.UpperCenter;
         ContentSizeFitter goldCSF = goldGrid.AddComponent<ContentSizeFitter>();
         goldCSF.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
         goldGrid.AddComponent<LayoutElement>().flexibleWidth = 1f;
