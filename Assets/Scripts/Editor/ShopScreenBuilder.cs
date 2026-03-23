@@ -156,7 +156,7 @@ public static class ShopScreenBuilder
         GridLayoutGroup glg = goldGrid.AddComponent<GridLayoutGroup>();
         glg.constraint      = GridLayoutGroup.Constraint.FixedColumnCount;
         glg.constraintCount = 2;
-        glg.cellSize        = new Vector2(410f, 277f);
+        glg.cellSize        = new Vector2(487f, 277f);
         glg.spacing         = new Vector2(28f, 28f);
         glg.childAlignment  = TextAnchor.UpperLeft;
         ContentSizeFitter goldCSF = goldGrid.AddComponent<ContentSizeFitter>();
