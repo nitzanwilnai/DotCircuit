@@ -24,6 +24,7 @@ public class Game : Singleton<Game>
     SettingsScreen m_settingsScreen;
     PurchaseSuccessPopup m_purchaseSuccessPopup;
     bool m_gameInProgress;
+    bool m_lostHandled;
 
     const string SAVE_KEY_LEVEL = "LastLevel";
     const string SAVE_KEY_GOLD  = "TotalGold";
@@ -93,10 +94,18 @@ public class Game : Singleton<Game>
         }
         else if (m_gameData.GameState == GAME_STATE.LOST)
         {
-            if (m_board.CheckRestartInput())
+            // Hide board behind the stuck/deadlock screen (once)
+            if (!m_lostHandled)
             {
+                m_lostHandled = true;
                 m_board.Hide(m_balance);
-                startLevel(m_gameData.CurrentLevel);
+                if (m_gameHUD != null) m_gameHUD.Hide();
+                m_gameInProgress = false;
+
+                // Show stuck screen with gold cost
+                if (m_stuckScreen != null)
+                    m_stuckScreen.Show(m_balance.ContinueGoldCost, m_metaData.TotalGold,
+                        true, m_gameData.ContinuesUsedThisLevel, 3);
             }
         }
     }
@@ -250,6 +259,7 @@ public class Game : Singleton<Game>
         m_metaData.CurrentLevel = level;
         m_metaData.LevelProgressPercent = 0;
         m_gameInProgress = true;
+        m_lostHandled = false;
         saveMetaData();
 
         Balance.InitLevel(m_balance, level);
