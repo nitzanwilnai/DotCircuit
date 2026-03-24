@@ -299,7 +299,10 @@ public class Game : Singleton<Game>
         if (m_stuckScreen != null) m_stuckScreen.Hide();
         if (m_shopScreen != null) m_shopScreen.Hide();
         if (m_settingsScreen != null) m_settingsScreen.Hide();
-        m_board.Hide(m_balance);
+
+        // Only hide board when leaving gameplay — not when entering IN_GAME
+        if (state != MENU_STATE.IN_GAME)
+            m_board.Hide(m_balance);
 
         switch (state)
         {
