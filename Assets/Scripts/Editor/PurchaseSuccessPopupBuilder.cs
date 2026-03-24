@@ -228,10 +228,12 @@ public static class PurchaseSuccessPopupBuilder
         Image bg = wrap.AddComponent<Image>();
         bg.sprite = loadSprite(bgSprite);
         bg.color  = COL_WHITE;
+        bg.preserveAspect = true;
         wrap.GetComponent<RectTransform>().sizeDelta = new Vector2(120f, 120f);
         LayoutElement le = wrap.AddComponent<LayoutElement>();
         le.preferredWidth = 120f; le.minWidth = 120f;
         le.preferredHeight = 120f; le.minHeight = 120f;
+        le.flexibleWidth = 0f;
 
         GameObject iconGO = new GameObject("Icon");
         iconGO.transform.SetParent(wrap.transform, false);
