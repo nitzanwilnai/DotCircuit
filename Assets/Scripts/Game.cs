@@ -290,7 +290,8 @@ public class Game : Singleton<Game>
         m_metaData.BombCount            = PlayerPrefs.GetInt("Bombs", 1);
         m_metaData.HapticsEnabled       = PlayerPrefs.GetInt("Haptics", 0) == 1;
         m_metaData.NotifEnabled         = PlayerPrefs.GetInt("Notif", 1) == 1;
-        m_metaData.LevelProgressPercent = PlayerPrefs.GetInt("LevelProgress", 0);
+        m_metaData.LevelProgressPercent = 0;  // progress is session-only, always start fresh
+        PlayerPrefs.DeleteKey("LevelProgress"); // clean up stale key from older versions
 
         for (int i = 1; i <= m_balance.NumLevels; i++)
             m_metaData.LevelStars[i] = PlayerPrefs.GetInt("Stars_" + i, 0);
@@ -306,7 +307,7 @@ public class Game : Singleton<Game>
         PlayerPrefs.SetInt("Bombs",         m_metaData.BombCount);
         PlayerPrefs.SetInt("Haptics",       m_metaData.HapticsEnabled ? 1 : 0);
         PlayerPrefs.SetInt("Notif",         m_metaData.NotifEnabled ? 1 : 0);
-        PlayerPrefs.SetInt("LevelProgress", m_metaData.LevelProgressPercent);
+        // LevelProgressPercent is session-only, not persisted
 
         for (int i = 1; i <= m_balance.NumLevels; i++)
             PlayerPrefs.SetInt("Stars_" + i, m_metaData.LevelStars[i]);
