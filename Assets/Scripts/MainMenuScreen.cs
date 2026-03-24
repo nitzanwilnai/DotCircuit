@@ -88,7 +88,9 @@ public class MainMenuScreen : MonoBehaviour
         // Progress: show dot collection percentage for current level
         int progressPct = metaData.LevelProgressPercent;
         m_progressPercentText.text = $"{progressPct}%";
-        m_progressFill.fillAmount  = progressPct / 100f;
+        // Use anchor-based width (fillAmount requires a sprite to work)
+        RectTransform fillRT = m_progressFill.rectTransform;
+        fillRT.anchorMax = new Vector2(progressPct / 100f, 1f);
 
         m_bumperCountText.text   = $"×{metaData.BumperCount}";
         m_wildcardCountText.text = $"×{metaData.WildcardCount}";

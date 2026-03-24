@@ -162,10 +162,12 @@ public static class MainMenuScreenBuilder
         fillGO.transform.SetParent(trackGO.transform, false);
         Image fillImg = fillGO.AddComponent<Image>();
         fillImg.color      = COL_PURPLE;
-        fillImg.type       = Image.Type.Filled;
-        fillImg.fillMethod = Image.FillMethod.Horizontal;
-        fillImg.fillAmount = 0f;
-        stretchFull(fillGO);
+        // Use anchors to control width instead of fillAmount (which needs a sprite)
+        RectTransform fillRT = fillGO.GetComponent<RectTransform>();
+        fillRT.anchorMin = Vector2.zero;
+        fillRT.anchorMax = new Vector2(0f, 1f);  // start at zero width
+        fillRT.offsetMin = Vector2.zero;
+        fillRT.offsetMax = Vector2.zero;
 
         // Right: mini stars
         GameObject starsGO = createHorizontalContainer(levelBadge, "LevelStars", 8f, 39f);
