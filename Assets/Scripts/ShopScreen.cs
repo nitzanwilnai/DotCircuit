@@ -19,14 +19,14 @@ using TMPro;
 public class ShopScreen : MonoBehaviour
 {
     // ── Product IDs — match your IAP catalogue exactly ────────────────────────
-    public const string PRODUCT_BUNDLE    = "com.dotdrop.powerup_bundle";
-    public const string PRODUCT_BUMPER    = "com.dotdrop.bumper_5";
-    public const string PRODUCT_WILDCARD  = "com.dotdrop.wildcard_3";
-    public const string PRODUCT_BOMB      = "com.dotdrop.bomb_3";
-    public const string PRODUCT_GOLD_100  = "com.dotdrop.gold_100";
-    public const string PRODUCT_GOLD_250  = "com.dotdrop.gold_250";
-    public const string PRODUCT_GOLD_600  = "com.dotdrop.gold_600";
-    public const string PRODUCT_GOLD_1400 = "com.dotdrop.gold_1400";
+    public const string PRODUCT_BUNDLE    = "com.dotcircuit.powerup_bundle";
+    public const string PRODUCT_BUMPER    = "com.dotcircuit.bumper_5";
+    public const string PRODUCT_WILDCARD  = "com.dotcircuit.wildcard_3";
+    public const string PRODUCT_BOMB      = "com.dotcircuit.bomb_3";
+    public const string PRODUCT_GOLD_100  = "com.dotcircuit.gold_100";
+    public const string PRODUCT_GOLD_250  = "com.dotcircuit.gold_250";
+    public const string PRODUCT_GOLD_600  = "com.dotcircuit.gold_600";
+    public const string PRODUCT_GOLD_1400 = "com.dotcircuit.gold_1400";
 
     // ── Cached references ─────────────────────────────────────────────────────
     TMP_Text m_goldText;
