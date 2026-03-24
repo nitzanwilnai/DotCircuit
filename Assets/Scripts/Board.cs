@@ -120,9 +120,22 @@ public class Board : MonoBehaviour
             }
         }
 
-        // Track containers — all inactive
+        // Track containers — restore from GameData (supports resume)
         for (int i = 0; i < bal.MaxContainersTotal; i++)
-            m_trackContainerObjects[i].SetActive(false);
+        {
+            if (gd.TrackContainerActive[i])
+            {
+                m_trackContainerObjects[i].SetActive(true);
+                m_trackContainerSprites[i].color = getContainerColor(gd.TrackContainerColor[i]);
+                m_trackContainerTexts[i].text = gd.TrackContainerCount[i].ToString();
+                m_trackContainerObjects[i].transform.localPosition =
+                    getTrackPosition(gd.TrackContainerProgress[i], bal);
+            }
+            else
+            {
+                m_trackContainerObjects[i].SetActive(false);
+            }
+        }
 
         // Stack containers
         for (int s = 0; s < bal.NumContainerStacks; s++)

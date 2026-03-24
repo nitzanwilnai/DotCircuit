@@ -68,8 +68,8 @@ public static class GameHUDBuilder
         topHLG.childForceExpandHeight = false;
         topHLG.spacing = 0f;
 
-        // Gold pill (same preferredWidth as pause button area to center the level badge)
-        GameObject goldPill = createPill(topBar, "GoldPill", 200f, 94f);
+        // Gold pill — wide enough for 6-digit amounts
+        GameObject goldPill = createPill(topBar, "GoldPill", 330f, 94f);
         HorizontalLayoutGroup gpHLG = goldPill.AddComponent<HorizontalLayoutGroup>();
         gpHLG.padding              = new RectOffset(22, 33, 0, 0);
         gpHLG.spacing              = 14f;
