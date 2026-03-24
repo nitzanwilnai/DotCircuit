@@ -75,11 +75,15 @@ public class MainMenuScreen : MonoBehaviour
     // ─────────────────────────────────────────────────────────────────────────
     // Show — call each time the screen should appear with fresh MetaData
     // ─────────────────────────────────────────────────────────────────────────
-    public void Show(MetaData metaData)
+    public void Show(MetaData metaData, bool gameInProgress = false)
     {
         m_goldText.text            = metaData.TotalGold.ToString();
         m_currentLevelText.text    = metaData.CurrentLevel.ToString();
         m_continueLevelText.text   = "Choose level";
+
+        // Change Play button label when resuming a paused game
+        m_playButton.GetComponentInChildren<TMP_Text>().text =
+            gameInProgress ? "Continue" : "Play";
 
         int starsEarned = metaData.LevelStars[metaData.CurrentLevel];
         for (int i = 0; i < m_levelStars.Length; i++)

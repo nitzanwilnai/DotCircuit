@@ -23,6 +23,7 @@ public class Game : Singleton<Game>
     ShopScreen m_shopScreen;
     SettingsScreen m_settingsScreen;
     PurchaseSuccessPopup m_purchaseSuccessPopup;
+    bool m_gameInProgress;
 
     const string SAVE_KEY_LEVEL = "LastLevel";
     const string SAVE_KEY_GOLD  = "TotalGold";
@@ -76,6 +77,7 @@ public class Game : Singleton<Game>
                     m_metaData.HighestUnlockedLevel = m_gameData.CurrentLevel + 1;
 
                 m_metaData.LevelProgressPercent = 0;
+                m_gameInProgress = false;
                 saveMetaData();
 
                 m_levelCompleteScreen.Show(
@@ -130,8 +132,20 @@ public class Game : Singleton<Game>
 
     void handlePlay()
     {
-        startLevel(m_metaData.CurrentLevel);
-        setMenuState(MENU_STATE.IN_GAME);
+        // Resume if a game is already in progress (paused), otherwise start fresh
+        if (m_gameInProgress
+            && m_gameData.CurrentLevel == m_metaData.CurrentLevel)
+        {
+            // Resume — show board with existing game data
+            m_board.Show(m_gameData, m_balance);
+            if (m_gameHUD != null) m_gameHUD.Show(m_gameData.CurrentLevel);
+            setMenuState(MENU_STATE.IN_GAME);
+        }
+        else
+        {
+            startLevel(m_metaData.CurrentLevel);
+            setMenuState(MENU_STATE.IN_GAME);
+        }
     }
 
     void handleContinue()
@@ -235,6 +249,7 @@ public class Game : Singleton<Game>
         m_gameData.CurrentLevel = level;
         m_metaData.CurrentLevel = level;
         m_metaData.LevelProgressPercent = 0;
+        m_gameInProgress = true;
         saveMetaData();
 
         Balance.InitLevel(m_balance, level);
@@ -259,7 +274,7 @@ public class Game : Singleton<Game>
         switch (state)
         {
             case MENU_STATE.MAIN_MENU:
-                if (m_mainMenuScreen != null) m_mainMenuScreen.Show(m_metaData);
+                if (m_mainMenuScreen != null) m_mainMenuScreen.Show(m_metaData, m_gameInProgress);
                 break;
             case MENU_STATE.LEVEL_SELECT:
                 if (m_levelSelectScreen != null) m_levelSelectScreen.Show(m_metaData);
