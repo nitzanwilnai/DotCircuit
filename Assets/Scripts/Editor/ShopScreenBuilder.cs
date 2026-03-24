@@ -108,9 +108,9 @@ public static class ShopScreenBuilder
         gpHLG.childControlHeight   = false;
         gpHLG.childForceExpandWidth  = false;
         gpHLG.childForceExpandHeight = false;
-        goldPill.GetComponent<RectTransform>().sizeDelta = new Vector2(222f, 94f);
+        goldPill.GetComponent<RectTransform>().sizeDelta = new Vector2(330f, 94f);
         LayoutElement gpLE = goldPill.AddComponent<LayoutElement>();
-        gpLE.preferredHeight = 94f; gpLE.minWidth = 194f; gpLE.flexibleWidth = 0f;
+        gpLE.preferredHeight = 94f; gpLE.minWidth = 330f; gpLE.flexibleWidth = 0f;
         createImageSlot(goldPill, "GoldIcon", 50f, 50f, "icon_gold_coin");
         TMP_Text goldText = createText(goldPill, "GoldText", "340",
             36f, FontStyles.Bold, COL_GOLD, 94f);

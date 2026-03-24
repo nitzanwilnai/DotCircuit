@@ -53,7 +53,7 @@ public static class MainMenuScreenBuilder
         topBar.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
 
         // Gold pill
-        GameObject goldPill = createRoundedPanel(topBar, "GoldPill", COL_PANEL, 100f, 220f);
+        GameObject goldPill = createRoundedPanel(topBar, "GoldPill", COL_PANEL, 100f, 330f);
         HorizontalLayoutGroup gpHLG = goldPill.AddComponent<HorizontalLayoutGroup>();
         gpHLG.padding = new RectOffset(22, 33, 0, 0);
         gpHLG.spacing = 14f;
@@ -252,7 +252,7 @@ public static class MainMenuScreenBuilder
         topBarLS.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
 
         // Gold pill (left side)
-        GameObject goldPill = createRoundedPanel(topBarLS, "GoldPill", COL_PANEL, 100f, 220f);
+        GameObject goldPill = createRoundedPanel(topBarLS, "GoldPill", COL_PANEL, 100f, 330f);
         goldPill.GetComponent<LayoutElement>().flexibleWidth = 0f;
         HorizontalLayoutGroup gpHLG = goldPill.AddComponent<HorizontalLayoutGroup>();
         gpHLG.padding   = new RectOffset(22, 33, 0, 0);
