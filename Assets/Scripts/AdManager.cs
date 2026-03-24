@@ -19,9 +19,9 @@ public static class AdManager
 {
 #if HAS_GOOGLE_ADS
     #if UNITY_ANDROID
-    const string REWARDED_AD_UNIT_ID = "ca-app-pub-3940256099942544/5224354917";
+    const string REWARDED_AD_UNIT_ID = "ca-app-pub-3940256099942544/5224354917"; // test ID — replace with real Android ad unit
     #elif UNITY_IOS
-    const string REWARDED_AD_UNIT_ID = "ca-app-pub-3940256099942544/1712485313";
+    const string REWARDED_AD_UNIT_ID = "ca-app-pub-2715576489475489/4972923052";
     #else
     const string REWARDED_AD_UNIT_ID = "unused";
     #endif
