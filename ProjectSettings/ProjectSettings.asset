@@ -773,7 +773,10 @@ PlayerSettings:
   webGLWebAssemblyBigInt: 0
   webGLCloseOnQuit: 0
   webWasm2023: 0
-  scriptingDefineSymbols: {}
+  scriptingDefineSymbols:
+    Android: HAS_GOOGLE_ADS
+    iPhone: HAS_GOOGLE_ADS
+    Standalone: HAS_GOOGLE_ADS
   additionalCompilerArguments: {}
   platformArchitecture: {}
   scriptingBackend:
