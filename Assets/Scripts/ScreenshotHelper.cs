@@ -141,15 +141,36 @@ public class ScreenshotHelper : MonoBehaviour
         SaveScreenshot(Path.Combine(s_saveDir, "05_shop.png"));
         Debug.Log("[ScreenshotHelper] Captured 05_shop");
 
-        // 6. Settings
+        // 6. Purchase success popup (powerup)
+        var allPopups = FindObjectsByType<PurchaseSuccessPopup>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        if (allPopups.Length > 0)
+        {
+            var rewards = new System.Collections.Generic.List<PurchaseSuccessPopup.RewardItem>
+            {
+                new PurchaseSuccessPopup.RewardItem(PurchaseSuccessPopup.RewardItem.RewardType.Bumper, 5),
+                new PurchaseSuccessPopup.RewardItem(PurchaseSuccessPopup.RewardItem.RewardType.Wildcard, 3),
+                new PurchaseSuccessPopup.RewardItem(PurchaseSuccessPopup.RewardItem.RewardType.Bomb, 3),
+            };
+            allPopups[0].ShowPowerupPurchase("Powerup Bundle", rewards);
+        }
+        yield return new WaitForSeconds(1f);
+        yield return new WaitForEndOfFrame();
+        SaveScreenshot(Path.Combine(s_saveDir, "06_purchase_popup.png"));
+        Debug.Log("[ScreenshotHelper] Captured 06_purchase_popup");
+
+        // Hide popup
+        if (allPopups.Length > 0)
+            allPopups[0].Hide();
+
+        // 7. Settings
         if (allGames.Length > 0)
         {
             invokeSetMenuState(allGames[0], MENU_STATE.SETTINGS);
         }
         yield return new WaitForSeconds(1f);
         yield return new WaitForEndOfFrame();
-        SaveScreenshot(Path.Combine(s_saveDir, "06_settings.png"));
-        Debug.Log("[ScreenshotHelper] Captured 06_settings");
+        SaveScreenshot(Path.Combine(s_saveDir, "07_settings.png"));
+        Debug.Log("[ScreenshotHelper] Captured 07_settings");
 
         WriteDone();
         Destroy(gameObject);

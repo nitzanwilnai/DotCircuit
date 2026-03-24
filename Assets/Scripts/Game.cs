@@ -22,6 +22,7 @@ public class Game : Singleton<Game>
     StuckScreen m_stuckScreen;
     ShopScreen m_shopScreen;
     SettingsScreen m_settingsScreen;
+    PurchaseSuccessPopup m_purchaseSuccessPopup;
 
     const string SAVE_KEY_LEVEL = "LastLevel";
     const string SAVE_KEY_GOLD  = "TotalGold";
@@ -466,46 +467,101 @@ public class Game : Singleton<Game>
         {
             Debug.LogWarning("SettingsScreen prefab not found. Run DOD/UI/Build All Menu Prefabs.");
         }
+
+        // Purchase success popup
+        var popupPrefab = Resources.Load<GameObject>("UI/PurchaseSuccessPopup");
+        if (popupPrefab != null)
+        {
+            var instance = Instantiate(popupPrefab);
+            m_purchaseSuccessPopup = instance.GetComponent<PurchaseSuccessPopup>();
+            m_purchaseSuccessPopup.Init();
+            m_purchaseSuccessPopup.OnDismiss = () =>
+            {
+                if (m_shopScreen != null && m_shopScreen.gameObject.activeSelf)
+                    m_shopScreen.Show(m_metaData.TotalGold);
+            };
+        }
     }
 
     // --- Shop purchase handler (free for now, wire IAP later) ---
 
     void handlePurchase(string productId)
     {
+        int goldAdded = 0;
+        var rewards = new System.Collections.Generic.List<PurchaseSuccessPopup.RewardItem>();
+
         switch (productId)
         {
             case ShopScreen.PRODUCT_BUNDLE:
                 m_metaData.BumperCount   += 5;
                 m_metaData.WildcardCount += 3;
                 m_metaData.BombCount     += 3;
+                rewards.Add(new PurchaseSuccessPopup.RewardItem(
+                    PurchaseSuccessPopup.RewardItem.RewardType.Bumper, 5));
+                rewards.Add(new PurchaseSuccessPopup.RewardItem(
+                    PurchaseSuccessPopup.RewardItem.RewardType.Wildcard, 3));
+                rewards.Add(new PurchaseSuccessPopup.RewardItem(
+                    PurchaseSuccessPopup.RewardItem.RewardType.Bomb, 3));
                 break;
             case ShopScreen.PRODUCT_BUMPER:
                 m_metaData.BumperCount += 5;
+                rewards.Add(new PurchaseSuccessPopup.RewardItem(
+                    PurchaseSuccessPopup.RewardItem.RewardType.Bumper, 5));
                 break;
             case ShopScreen.PRODUCT_WILDCARD:
                 m_metaData.WildcardCount += 3;
+                rewards.Add(new PurchaseSuccessPopup.RewardItem(
+                    PurchaseSuccessPopup.RewardItem.RewardType.Wildcard, 3));
                 break;
             case ShopScreen.PRODUCT_BOMB:
                 m_metaData.BombCount += 3;
+                rewards.Add(new PurchaseSuccessPopup.RewardItem(
+                    PurchaseSuccessPopup.RewardItem.RewardType.Bomb, 3));
                 break;
             case ShopScreen.PRODUCT_GOLD_100:
-                m_metaData.TotalGold += 100;
+                goldAdded = 100;
+                m_metaData.TotalGold += goldAdded;
                 break;
             case ShopScreen.PRODUCT_GOLD_250:
-                m_metaData.TotalGold += 250;
+                goldAdded = 250;
+                m_metaData.TotalGold += goldAdded;
                 break;
             case ShopScreen.PRODUCT_GOLD_600:
-                m_metaData.TotalGold += 600;
+                goldAdded = 600;
+                m_metaData.TotalGold += goldAdded;
                 break;
             case ShopScreen.PRODUCT_GOLD_1400:
-                m_metaData.TotalGold += 1400;
+                goldAdded = 1400;
+                m_metaData.TotalGold += goldAdded;
                 break;
         }
         saveMetaData();
+
+        // Show purchase success popup
+        if (m_purchaseSuccessPopup != null)
+        {
+            if (goldAdded > 0)
+                m_purchaseSuccessPopup.ShowGoldPurchase(goldAdded, m_metaData.TotalGold);
+            else if (rewards.Count > 0)
+                m_purchaseSuccessPopup.ShowPowerupPurchase(productDisplayName(productId), rewards);
+        }
+
         // Refresh the shop screen with updated gold
         if (m_shopScreen != null && m_shopScreen.gameObject.activeSelf)
             m_shopScreen.Show(m_metaData.TotalGold);
         Debug.Log($"[Shop] Purchased {productId} (free)");
+    }
+
+    static string productDisplayName(string productId)
+    {
+        switch (productId)
+        {
+            case ShopScreen.PRODUCT_BUNDLE:   return "Powerup Bundle";
+            case ShopScreen.PRODUCT_BUMPER:   return "Bumper Pack";
+            case ShopScreen.PRODUCT_WILDCARD: return "Wildcard Pack";
+            case ShopScreen.PRODUCT_BOMB:     return "Bomb Pack";
+            default: return "Purchase";
+        }
     }
 
     // --- Stuck screen handlers ---

@@ -31,6 +31,7 @@ public static class MainMenuScreenBuilder
         StuckScreenBuilder.Build();
         ShopScreenBuilder.Build();
         SettingsScreenBuilder.Build();
+        PurchaseSuccessPopupBuilder.Build();
     }
 
     // ─────────────────────────────────────────────────────────────────────────
