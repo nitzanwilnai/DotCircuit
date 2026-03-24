@@ -109,6 +109,7 @@ public class PurchaseSuccessPopup : MonoBehaviour
 
         populateRows(rewards);
         gameObject.SetActive(true);
+        rebuildLayout();
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -132,6 +133,7 @@ public class PurchaseSuccessPopup : MonoBehaviour
         };
         populateRows(rewards);
         gameObject.SetActive(true);
+        rebuildLayout();
     }
 
     public void Hide()
@@ -158,6 +160,14 @@ public class PurchaseSuccessPopup : MonoBehaviour
             m_rewardQtys[i].text    = $"+{item.Quantity}";
             m_rewardQtys[i].color   = colorForType(item.Type);
         }
+    }
+
+    void rebuildLayout()
+    {
+        // Force ContentSizeFitter to recalculate after showing/hiding rows
+        var sheet = transform.Find("Sheet");
+        if (sheet != null)
+            LayoutRebuilder.ForceRebuildLayoutImmediate(sheet.GetComponent<RectTransform>());
     }
 
     void handleDismiss()

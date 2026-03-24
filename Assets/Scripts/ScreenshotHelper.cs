@@ -158,7 +158,18 @@ public class ScreenshotHelper : MonoBehaviour
         SaveScreenshot(Path.Combine(s_saveDir, "06_purchase_popup.png"));
         Debug.Log("[ScreenshotHelper] Captured 06_purchase_popup");
 
-        // Hide popup
+        // Hide popup, then show gold variant
+        if (allPopups.Length > 0)
+        {
+            allPopups[0].Hide();
+            yield return null; // let layout clear
+            allPopups[0].ShowGoldPurchase(600, 940);
+        }
+        yield return new WaitForSeconds(1f);
+        yield return new WaitForEndOfFrame();
+        SaveScreenshot(Path.Combine(s_saveDir, "06b_purchase_gold.png"));
+        Debug.Log("[ScreenshotHelper] Captured 06b_purchase_gold");
+
         if (allPopups.Length > 0)
             allPopups[0].Hide();
 

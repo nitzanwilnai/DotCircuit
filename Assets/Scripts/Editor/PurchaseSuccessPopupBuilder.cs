@@ -56,6 +56,7 @@ public static class PurchaseSuccessPopupBuilder
         Image sheetBg = sheet.AddComponent<Image>();
         sheetBg.sprite = loadSprite("popup_panel");
         sheetBg.color  = COL_WHITE;
+        sheetBg.type   = Image.Type.Sliced;
         RectTransform sheetRT = sheet.GetComponent<RectTransform>();
         sheetRT.anchorMin = new Vector2(0.5f, 0.5f);
         sheetRT.anchorMax = new Vector2(0.5f, 0.5f);
@@ -123,6 +124,7 @@ public static class PurchaseSuccessPopupBuilder
         Image goldRowBg = goldRow.AddComponent<Image>();
         goldRowBg.sprite = loadSprite("gold_balance_row_bg");
         goldRowBg.color  = COL_WHITE;
+        goldRowBg.type   = Image.Type.Sliced;
         goldRow.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 133f); // 48*2.77
         goldRow.AddComponent<LayoutElement>().preferredHeight = 133f;
 
@@ -164,6 +166,7 @@ public static class PurchaseSuccessPopupBuilder
         Image ctaBg = ctaGO.AddComponent<Image>();
         ctaBg.sprite = loadSprite("btn_cta");
         ctaBg.color  = COL_WHITE;
+        ctaBg.type   = Image.Type.Sliced;
         ctaGO.AddComponent<Button>();
         ctaGO.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 144f); // 52*2.77
         ctaGO.AddComponent<LayoutElement>().preferredHeight = 144f;
@@ -254,6 +257,7 @@ public static class PurchaseSuccessPopupBuilder
         Image rowBg = row.AddComponent<Image>();
         rowBg.sprite = loadSprite("reward_row_bg");
         rowBg.color  = COL_WHITE;
+        rowBg.type   = Image.Type.Sliced;
         row.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 130f);
         row.AddComponent<LayoutElement>().preferredHeight = 130f;
 
