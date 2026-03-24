@@ -121,7 +121,8 @@ public static class LevelCompleteScreenBuilder
 
         Image adIcon = createImageSlot(adButton, "AdIcon", 89f, 89f);
         adIcon.preserveAspect = true;
-        adIcon.color = COL_TRANSPARENT;
+        loadSprite(adIcon, "icon_play_ad");
+        adIcon.GetComponent<LayoutElement>().flexibleWidth = 0f;
         GameObject adTextStack = createVerticalStack(adButton, "AdTextStack");
         LayoutElement adTextLE = adTextStack.AddComponent<LayoutElement>();
         adTextLE.flexibleWidth = 1f;
