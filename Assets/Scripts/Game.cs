@@ -25,6 +25,7 @@ public class Game : Singleton<Game>
     PurchaseSuccessPopup m_purchaseSuccessPopup;
     bool m_gameInProgress;
     bool m_lostHandled;
+    int  m_baseGoldEarned;
 
     const string SAVE_KEY_LEVEL = "LastLevel";
     const string SAVE_KEY_GOLD  = "TotalGold";
@@ -41,6 +42,7 @@ public class Game : Singleton<Game>
         Logic.AllocateGameData(m_gameData, m_balance);
         m_board.Init(m_gameData, m_balance, Camera.main);
 
+        AdManager.Init();
         ensureEventSystem();
         loadScreens();
 
@@ -70,6 +72,7 @@ public class Game : Singleton<Game>
                 m_board.Hide(m_balance);
                 if (m_gameHUD != null) m_gameHUD.Hide();
                 int goldEarned = 20;
+                m_baseGoldEarned = goldEarned;
                 m_metaData.TotalGold += goldEarned;
                 m_metaData.LevelStars[m_gameData.CurrentLevel] = 3;
 
@@ -134,7 +137,24 @@ public class Game : Singleton<Game>
 
     void handleAdWatched()
     {
-        // Placeholder — wire ad SDK here
+        AdManager.ShowRewardedAd(
+            onSuccess: () =>
+            {
+                int bonusGold = m_baseGoldEarned;
+                m_metaData.TotalGold += bonusGold;
+                saveMetaData();
+
+                if (m_purchaseSuccessPopup != null)
+                    m_purchaseSuccessPopup.ShowGoldPurchase(bonusGold, m_metaData.TotalGold);
+
+                if (m_levelCompleteScreen != null)
+                    m_levelCompleteScreen.MarkAdWatched(m_metaData.TotalGold);
+            },
+            onFailure: () =>
+            {
+                Debug.Log("[Game] Ad failed or dismissed — no reward");
+            }
+        );
     }
 
     // --- Main menu callbacks ---

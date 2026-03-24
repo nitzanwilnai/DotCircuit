@@ -106,6 +106,17 @@ public class LevelCompleteScreen : MonoBehaviour
         gameObject.SetActive(false);
     }
 
+    /// <summary>
+    /// Called by Game after a rewarded ad completes — hides the ad button,
+    /// shows "Reward claimed!", and updates the gold total display.
+    /// </summary>
+    public void MarkAdWatched(int newGoldTotal)
+    {
+        m_adButton.SetActive(false);
+        m_adClaimedLabel.SetActive(true);
+        m_goldTotalText.text = newGoldTotal.ToString();
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // Private input handlers — translate UI events into callbacks
     // ─────────────────────────────────────────────────────────────────────────
