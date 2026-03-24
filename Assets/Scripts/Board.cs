@@ -94,6 +94,10 @@ public class Board : MonoBehaviour
 
     public void Show(GameData gd, Balance bal)
     {
+        // Show track and capacity text
+        m_trackSprite.gameObject.SetActive(true);
+        m_capacityText.gameObject.SetActive(true);
+
         // Reset slide offsets
         for (int c = 0; c < bal.NumDotColumns; c++)
         {
@@ -194,6 +198,8 @@ public class Board : MonoBehaviour
             m_stackTopRings[s].SetActive(false);
         m_overlayBgObject.SetActive(false);
         m_overlayText.gameObject.SetActive(false);
+        m_trackSprite.gameObject.SetActive(false);
+        m_capacityText.gameObject.SetActive(false);
     }
 
     public void Tick(GameData gd, Balance bal, float dt)
