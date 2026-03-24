@@ -59,6 +59,16 @@ This is a Unity Editor project. Open in Unity 6 via Unity Hub. There is no comma
 - **Render Pipeline:** URP 2D (`Assets/Settings/Renderer2D.asset`, `Assets/Settings/UniversalRP.asset`)
 - **Input:** New Input System (`Assets/InputSystem_Actions.inputactions`)
 
+## UI Builder Rules
+
+When creating or modifying UI builder scripts, follow these rules to avoid stretched/distorted images:
+
+- **Icons and badges**: Always set `preserveAspect = true` and `flexibleWidth = 0` on the LayoutElement. Without this, VerticalLayoutGroups with `childForceExpandWidth = true` will stretch them to full width.
+- **9-slice backgrounds** (rounded rects, cards, buttons): Set `Image.Type = Image.Type.Sliced` so they scale without distortion. This applies to panel backgrounds, reward row cards, buttons, and any sprite used as a stretchable container.
+- **VLG child expand**: When a VLG has `childForceExpandWidth = true`, every child will stretch horizontally unless its LayoutElement has `flexibleWidth = 0`. Fixed-size elements (badges, icons, square buttons) must always set this.
+- **ContentSizeFitter + hidden children**: If a popup hides/shows children at runtime, call `LayoutRebuilder.ForceRebuildLayoutImmediate()` after activation so the ContentSizeFitter recalculates.
+- **Reference resolution**: Always use `1080×1920` for all canvases.
+
 ## File Organization
 
 Game scripts go in `Assets/` following DOD naming: `Balance.cs`, `GameData.cs`, `Logic.cs`, `Board.cs`, `Game.cs`, `AssetManager.cs`, `GameDataIO.cs`, `MetaDataIO.cs`, `GUIRef.cs`, `Singleton.cs`. For larger games, split Logic by domain (e.g. `EnemyLogic.cs`, `PlayerLogic.cs`).
