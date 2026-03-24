@@ -67,12 +67,8 @@ public static class LevelCompleteScreenBuilder
         vlg.childForceExpandWidth  = true;
         vlg.childForceExpandHeight = false;
 
-        // Level complete label
-        createText(container, "LevelCompleteLabel", "LEVEL COMPLETE",
-            36f, FontStyles.Normal, COL_TEXT_MUTED, height: 66f);
-
         // Level name
-        createText(container, "LevelName", "Level 1",
+        TMP_Text levelNameText = createText(container, "LevelName", "Level 1",
             61f, FontStyles.Normal, COL_TEXT_PRIMARY, height: 100f);
 
         // Stars row
@@ -125,6 +121,7 @@ public static class LevelCompleteScreenBuilder
 
         Image adIcon = createImageSlot(adButton, "AdIcon", 89f, 89f);
         adIcon.preserveAspect = true;
+        adIcon.color = COL_TRANSPARENT;
         GameObject adTextStack = createVerticalStack(adButton, "AdTextStack");
         LayoutElement adTextLE = adTextStack.AddComponent<LayoutElement>();
         adTextLE.flexibleWidth = 1f;
@@ -171,7 +168,7 @@ public static class LevelCompleteScreenBuilder
 
         // Wire GUIRef
         GUIRef guiRef = root.AddComponent<GUIRef>();
-        guiRef.EditorAddText("LevelName",     container.GetComponentInChildren<TMP_Text>());
+        guiRef.EditorAddText("LevelName",     levelNameText);
         guiRef.EditorAddText("GoldEarned",    goldEarnedText);
         guiRef.EditorAddText("GoldTotal",     goldRight.GetComponentInChildren<TMP_Text>());
         guiRef.EditorAddText("AdReward",      adRewardText);
