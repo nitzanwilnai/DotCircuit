@@ -633,6 +633,7 @@ public class Game : Singleton<Game>
         m_gameData.ContinuesUsedThisLevel++;
         saveMetaData();
         m_stuckScreen.Hide();
+        resumeAfterStuck();
     }
 
     void handleStuckSpendGold()
@@ -654,10 +655,22 @@ public class Game : Singleton<Game>
             }
             saveMetaData();
             m_stuckScreen.Hide();
+            resumeAfterStuck();
         }
         else
         {
             handleShop();
         }
+    }
+
+    void resumeAfterStuck()
+    {
+        m_gameData.GameState = GAME_STATE.PLAYING;
+        m_gameData.LoseTimer = 0f;
+        m_lostHandled = false;
+        m_gameInProgress = true;
+        m_board.Show(m_gameData, m_balance);
+        if (m_gameHUD != null) m_gameHUD.Show(m_gameData.CurrentLevel);
+        m_gameData.MenuState = MENU_STATE.IN_GAME;
     }
 }
