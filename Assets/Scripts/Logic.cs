@@ -134,46 +134,58 @@ public static class Logic
         int extrasPerLayer = count - numCols;
         int extrasPerCol = bal.DotsPerColumn - totalContainers;
 
-        // --- Backward-generated solvable level with split dots ---
-        // Each container's dots are spread across ALL columns, not just one.
-        // Layers (play order slots) are processed bottom-to-top.
-        // Layer colors interleave: [0,1,2,0,1,2,...] to avoid consecutive same-color.
+        // --- Randomized backward-generated solvable level ---
+        // Each container's dots are spread across columns with random distribution.
+        // Layer colors are shuffled within each round to avoid predictability.
+        // Stack assignment is randomized. Container dot counts vary.
 
-        // 1. Layer colors — mapped through ActiveColorMap for variety
+        // 1. Layer colors — shuffle within each round of numColors to avoid
+        //    consecutive same-color while keeping the order unpredictable.
         int[] layerColor = new int[totalContainers];
-        for (int i = 0; i < totalContainers; i++)
-            layerColor[i] = bal.ActiveColorMap[i % numColors];
-
-        // 2. Distribute each layer's dots across columns
-        //    Minimum 1 per column per layer, extras distributed randomly but balanced.
-        //    Use a shuffled pool of column indices for the extras to guarantee exact balance.
-        int totalExtras = totalContainers * extrasPerLayer;
-        int[] extraPool = new int[totalExtras];
-        int ei = 0;
-        for (int c = 0; c < numCols; c++)
-            for (int k = 0; k < extrasPerCol; k++)
-                extraPool[ei++] = c;
-
-        // Shuffle extra pool
-        for (int i = totalExtras - 1; i > 0; i--)
+        int[] roundColors = new int[numColors];
+        for (int round = 0; round < numCols; round++)
         {
-            int j = Random.Range(0, i + 1);
-            int tmp = extraPool[i];
-            extraPool[i] = extraPool[j];
-            extraPool[j] = tmp;
+            for (int c = 0; c < numColors; c++)
+                roundColors[c] = bal.ActiveColorMap[c];
+            // Fisher-Yates shuffle each round
+            for (int i = numColors - 1; i > 0; i--)
+            {
+                int j = Random.Range(0, i + 1);
+                int tmp = roundColors[i];
+                roundColors[i] = roundColors[j];
+                roundColors[j] = tmp;
+            }
+            for (int c = 0; c < numColors; c++)
+                layerColor[round * numColors + c] = roundColors[c];
         }
 
-        // Build split matrix: layerSplit[layer * numCols + c] = dots for this layer in this column
+        // 2. Determine randomized dot count per container FIRST, then distribute.
+        //    Vary container count: base +/- up to 30%, minimum numCols (1 per column).
+        int[] containerCounts = new int[totalContainers];
+        for (int layer = 0; layer < totalContainers; layer++)
+        {
+            int variance = Mathf.Max(1, count * 3 / 10);
+            int cc = count + Random.Range(-variance, variance + 1);
+            cc = Mathf.Max(numCols, cc); // at least 1 per column
+            containerCounts[layer] = cc;
+        }
+
+        // 3. Distribute each layer's dots across columns with randomized splits.
+        //    Each layer has containerCounts[layer] dots, minimum 1 per column.
+        //    Remaining dots assigned randomly to columns.
         int[] layerSplit = new int[totalContainers * numCols];
         for (int layer = 0; layer < totalContainers; layer++)
         {
+            int layerCount = containerCounts[layer];
+            // Start with 1 per column
             for (int c = 0; c < numCols; c++)
-                layerSplit[layer * numCols + c] = 1; // minimum 1 per column
+                layerSplit[layer * numCols + c] = 1;
 
-            int start = layer * extrasPerLayer;
-            for (int e = 0; e < extrasPerLayer; e++)
+            // Distribute remaining dots randomly
+            int remaining = layerCount - numCols;
+            for (int r = 0; r < remaining; r++)
             {
-                int c = extraPool[start + e];
+                int c = Random.Range(0, numCols);
                 layerSplit[layer * numCols + c]++;
             }
         }
@@ -184,7 +196,7 @@ public static class Logic
         for (int c = 0; c < numCols; c++)
         {
             gd.DotColumnColor[c] = 0;
-            gd.DotColumnCount[c] = bal.DotsPerColumn;
+            gd.DotColumnCount[c] = 0;
             colPos[c] = 0;
         }
 
@@ -197,12 +209,15 @@ public static class Logic
                 int baseIdx = c * bal.MaxDotsPerColumn;
                 for (int k = 0; k < n; k++)
                 {
-                    int d = bal.DotsPerColumn - 1 - colPos[c];
-                    gd.DotColor[baseIdx + d] = color;
+                    gd.DotColor[baseIdx + colPos[c]] = color;
                     colPos[c]++;
                 }
             }
         }
+
+        // Set column counts from actual dot counts
+        for (int c = 0; c < numCols; c++)
+            gd.DotColumnCount[c] = colPos[c];
 
         // Clear track
         for (int i = 0; i < bal.MaxContainersTotal; i++)
@@ -212,20 +227,35 @@ public static class Logic
             gd.TrackContainerBlocked[i] = false;
         }
 
-        // 4. Assign containers to stacks
-        //    Formula: stack = (layer/numColors + layer%numColors) % numCols
-        //    Push from highest layer to lowest so lowest layers end up on top (played first)
-        //    Solution play order: round-robin (s0, s1, s2, s0, s1, s2, ...)
+        // 4. Assign containers to stacks — randomized assignment
+        //    Shuffle the layer-to-stack mapping so containers aren't left-to-right
         for (int s = 0; s < numCols; s++)
             gd.StackSize[s] = 0;
 
-        // Push containers (no spares needed — containers recycle when full)
+        // Build a shuffled stack assignment for each layer
+        int[] stackAssign = new int[totalContainers];
+        for (int layer = 0; layer < totalContainers; layer++)
+            stackAssign[layer] = layer % numCols;
+        // Shuffle in groups: within each round of numCols, shuffle the stack indices
+        for (int round = 0; round < numColors; round++)
+        {
+            int start = round * numCols;
+            for (int i = numCols - 1; i > 0; i--)
+            {
+                int j = Random.Range(0, i + 1);
+                int tmp = stackAssign[start + i];
+                stackAssign[start + i] = stackAssign[start + j];
+                stackAssign[start + j] = tmp;
+            }
+        }
+
+        // Push containers (highest layer first so lowest layers end on top)
         for (int layer = totalContainers - 1; layer >= 0; layer--)
         {
-            int s = (layer / numColors + layer % numColors) % numCols;
+            int s = stackAssign[layer];
             int idx = s * bal.MaxContainersPerStack + gd.StackSize[s];
             gd.StackContainerColor[idx] = layerColor[layer];
-            gd.StackContainerCount[idx] = count;
+            gd.StackContainerCount[idx] = containerCounts[layer];
             gd.StackSize[s]++;
         }
 
