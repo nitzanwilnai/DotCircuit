@@ -325,7 +325,7 @@ public class Board : MonoBehaviour
         for (int c = 0; c < bal.NumDotColumns; c++)
         {
             int count = gd.DotColumnCount[c];
-            for (int d = 0; d < bal.DotsPerColumn; d++)
+            for (int d = 0; d < bal.MaxDotsPerColumn; d++)
             {
                 int idx = c * bal.MaxDotsPerColumn + d;
                 bool active = d < count;
@@ -338,9 +338,6 @@ public class Board : MonoBehaviour
                     m_dotObjects[idx].transform.localPosition = new Vector3(x, y, 0);
                 }
             }
-            // Deactivate dots beyond current level's DotsPerColumn
-            for (int d = bal.DotsPerColumn; d < bal.MaxDotsPerColumn; d++)
-                m_dotObjects[c * bal.MaxDotsPerColumn + d].SetActive(false);
         }
 
         // Track sprite — swap to deadlock variant when losing
