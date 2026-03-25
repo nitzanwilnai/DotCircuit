@@ -54,12 +54,18 @@ public static class BuildScript
         string projectPath = Path.GetFullPath(IOS_BUILD_PATH);
         string archivePath = Path.GetFullPath("Builds/DotCircuit.xcarchive");
 
-        // Step 2: Archive via xcodebuild
+        // Step 2: Archive via xcodebuild (use workspace if it exists for CocoaPods/AdMob)
         UnityEngine.Debug.Log("[BuildScript] Step 2/3 — Archiving...");
+        bool hasWorkspace = File.Exists(Path.Combine(projectPath, "Unity-iPhone.xcworkspace", "contents.xcworkspacedata"));
+        string projectArg = hasWorkspace
+            ? $"-workspace \"{projectPath}/Unity-iPhone.xcworkspace\""
+            : $"-project \"{projectPath}/Unity-iPhone.xcodeproj\"";
+
         int archiveResult = runShell("xcodebuild",
-            $"-project \"{projectPath}/Unity-iPhone.xcodeproj\" " +
+            $"{projectArg} " +
             $"-scheme \"{SCHEME}\" " +
             "-configuration Release " +
+            "-destination \"generic/platform=iOS\" " +
             $"-archivePath \"{archivePath}\" " +
             "archive");
 
