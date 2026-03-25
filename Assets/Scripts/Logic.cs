@@ -638,9 +638,10 @@ public static class Logic
         if (gd.OnTrackCount == 0 && !anyStacks && anyDots)
             deadlocked = true;
 
-        if (!deadlocked && anyDots && gd.OnTrackCount >= gd.TrackCapacity && !anyStacks)
+        if (!deadlocked && anyDots && gd.OnTrackCount >= gd.TrackCapacity)
         {
-            // Track is full, no stacks left — check if any track container matches a bottom dot
+            // Track is full — check if any track container matches a bottom dot
+            // Stacks are irrelevant here: if no container can collect, nothing leaves the track
             bool trackMatch = false;
             for (int i = 0; i < bal.MaxContainersTotal && !trackMatch; i++)
             {
