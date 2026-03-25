@@ -120,7 +120,26 @@ public class ShopScreen : MonoBehaviour
     public void Show(int gold)
     {
         m_goldText.text = gold.ToString();
+        updateLocalizedPrices();
         gameObject.SetActive(true);
+    }
+
+    void updateLocalizedPrices()
+    {
+        trySetPrice(PRODUCT_BUNDLE,   m_bundlePrice);
+        trySetPrice(PRODUCT_BUMPER,   m_bumperPrice);
+        trySetPrice(PRODUCT_WILDCARD, m_wildcardPrice);
+        trySetPrice(PRODUCT_BOMB,     m_bombPrice);
+        trySetPrice(PRODUCT_GOLD_100,  m_gold100Price);
+        trySetPrice(PRODUCT_GOLD_250,  m_gold250Price);
+        trySetPrice(PRODUCT_GOLD_600,  m_gold600Price);
+        trySetPrice(PRODUCT_GOLD_1400, m_gold1400Price);
+    }
+
+    void trySetPrice(string productId, TMPro.TMP_Text label)
+    {
+        string price = IAPManager.GetLocalizedPrice(productId);
+        if (price != null) label.text = price;
     }
 
     public void Hide()

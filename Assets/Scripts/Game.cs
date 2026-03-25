@@ -43,6 +43,7 @@ public class Game : Singleton<Game>
         m_board.Init(m_gameData, m_balance, Camera.main);
 
         AdManager.Init();
+        IAPManager.Init(handlePurchase, handlePurchaseFailed);
         ensureEventSystem();
         loadScreens();
 
@@ -489,8 +490,8 @@ public class Game : Singleton<Game>
             m_shopScreen = instance.GetComponent<ShopScreen>();
             m_shopScreen.Init();
             m_shopScreen.OnBack             = () => setMenuState(MENU_STATE.MAIN_MENU);
-            m_shopScreen.OnPurchase         = handlePurchase;
-            m_shopScreen.OnRestorePurchases = () => Debug.Log("Restore purchases");
+            m_shopScreen.OnPurchase         = handleShopPurchase;
+            m_shopScreen.OnRestorePurchases = () => IAPManager.RestorePurchases();
         }
         else
         {
@@ -532,7 +533,17 @@ public class Game : Singleton<Game>
         }
     }
 
-    // --- Shop purchase handler (free for now, wire IAP later) ---
+    // --- Shop purchase handlers ---
+
+    void handleShopPurchase(string productId)
+    {
+        IAPManager.Purchase(productId);
+    }
+
+    void handlePurchaseFailed(string error)
+    {
+        Debug.Log($"[Game] Purchase failed: {error}");
+    }
 
     void handlePurchase(string productId)
     {
