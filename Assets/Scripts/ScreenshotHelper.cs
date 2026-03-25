@@ -11,6 +11,7 @@ public class ScreenshotHelper : MonoBehaviour
     static string s_saveDir;
     static string s_doneFile;
     static string s_captureMode;
+    static string[] s_extraLines; // resolution specs for multi-rez mode
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void AutoStart()
@@ -28,6 +29,13 @@ public class ScreenshotHelper : MonoBehaviour
         s_doneFile = lines[1];
         s_captureMode = lines[2];
 
+        // Extra lines (e.g. resolution specs)
+        if (lines.Length > 3)
+        {
+            s_extraLines = new string[lines.Length - 3];
+            System.Array.Copy(lines, 3, s_extraLines, 0, s_extraLines.Length);
+        }
+
         Debug.Log($"[ScreenshotHelper] AutoStart: dir={s_saveDir} mode={s_captureMode}");
 
         var go = new GameObject("ScreenshotHelper");
@@ -38,7 +46,9 @@ public class ScreenshotHelper : MonoBehaviour
     void Start()
     {
         Debug.Log("[ScreenshotHelper] Start — beginning capture coroutine");
-        if (s_captureMode == "gameplay")
+        if (s_captureMode == "appstore_multirez")
+            StartCoroutine(CaptureAppStoreMultiRez());
+        else if (s_captureMode == "gameplay")
             StartCoroutine(CaptureGameplayScreenshots());
         else if (s_captureMode == "all")
             StartCoroutine(CaptureAllScreens());
@@ -277,6 +287,124 @@ public class ScreenshotHelper : MonoBehaviour
 
         WriteDone();
         Destroy(gameObject);
+    }
+
+    IEnumerator CaptureAppStoreMultiRez()
+    {
+        yield return new WaitForSeconds(2f);
+
+        var allGames = FindObjectsByType<Game>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        if (allGames.Length == 0 || s_extraLines == null) { WriteDone(); yield break; }
+
+        Game game = allGames[0];
+        int[] levels = { 1, 5, 10, 15, 20 };
+
+        foreach (string rezLine in s_extraLines)
+        {
+            string[] parts = rezLine.Split(',');
+            if (parts.Length < 3) continue;
+            string rezName = parts[0].Trim();
+            int width = int.Parse(parts[1].Trim());
+            int height = int.Parse(parts[2].Trim());
+
+            // Create output subfolder per resolution
+            string rezDir = Path.Combine(s_saveDir, rezName);
+            Directory.CreateDirectory(rezDir);
+
+            Debug.Log($"[ScreenshotHelper] Capturing {rezName} ({width}x{height})");
+
+            for (int i = 0; i < levels.Length; i++)
+            {
+                int level = levels[i];
+
+                var startLevel = typeof(Game).GetMethod("startLevel",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                startLevel?.Invoke(game, new object[] { level });
+                invokeSetMenuState(game, MENU_STATE.IN_GAME);
+
+                yield return new WaitForSeconds(0.5f);
+
+                // Deploy containers
+                var gd = getGameData(game);
+                var bal = getBalance(game);
+                if (gd != null && bal != null)
+                {
+                    for (int s = 0; s < bal.NumContainerStacks; s++)
+                    {
+                        if (gd.StackSize[s] <= 0) continue;
+                        if (gd.OnTrackCount >= gd.TrackCapacity) break;
+
+                        int topIdx = s * bal.MaxContainersPerStack + gd.StackSize[s] - 1;
+                        gd.StackSize[s]--;
+
+                        for (int ci = 0; ci < bal.MaxContainersTotal; ci++)
+                        {
+                            if (gd.TrackContainerActive[ci]) continue;
+                            gd.TrackContainerColor[ci] = gd.StackContainerColor[topIdx + 1]; // color of popped container
+                            gd.TrackContainerCount[ci] = gd.StackContainerCount[topIdx + 1];
+                            gd.TrackContainerProgress[ci] = bal.ContainerEntryProgress;
+                            gd.TrackContainerPrevProgress[ci] = bal.ContainerEntryProgress;
+                            gd.TrackContainerActive[ci] = true;
+                            gd.TrackContainerCollecting[ci] = false;
+                            gd.TrackContainerBlocked[ci] = false;
+                            gd.OnTrackCount++;
+                            break;
+                        }
+                        yield return new WaitForSeconds(0.3f);
+                    }
+                }
+
+                yield return new WaitForSeconds(2f);
+                yield return new WaitForEndOfFrame();
+
+                // Capture at the target resolution using RenderTexture
+                SaveScreenshotAtResolution(
+                    Path.Combine(rezDir, $"gameplay_{i + 1}_level{level}.png"),
+                    width, height);
+                Debug.Log($"[ScreenshotHelper] Captured {rezName}/gameplay_{i + 1}_level{level}");
+            }
+        }
+
+        WriteDone();
+        Destroy(gameObject);
+    }
+
+    void SaveScreenshotAtResolution(string path, int width, int height)
+    {
+        // ScreenCapture.CaptureScreenshot captures everything including Canvas UI
+        // at the current screen resolution. We use Screen.SetResolution before
+        // capturing and the Game view adapts.
+        try
+        {
+            int w = Screen.width;
+            int h = Screen.height;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            tex.Apply();
+
+            // Scale to target resolution
+            if (w != width || h != height)
+            {
+                RenderTexture rt = RenderTexture.GetTemporary(width, height);
+                Graphics.Blit(tex, rt);
+                RenderTexture.active = rt;
+                Texture2D scaled = new Texture2D(width, height, TextureFormat.RGB24, false);
+                scaled.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                scaled.Apply();
+                RenderTexture.active = null;
+                RenderTexture.ReleaseTemporary(rt);
+                Destroy(tex);
+                tex = scaled;
+            }
+
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            Debug.Log($"[ScreenshotHelper] Saved {width}x{height} to {path}");
+            Destroy(tex);
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError($"[ScreenshotHelper] SaveScreenshotAtResolution failed: {e}");
+        }
     }
 
     GameData getGameData(Game game)

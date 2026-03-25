@@ -38,6 +38,82 @@ public static class PlayModeScreenshot
         WriteFlagAndEnter("gameplay");
     }
 
+    /// <summary>
+    /// Captures gameplay screenshots at all App Store resolutions.
+    /// Sets the Game view resolution before entering Play mode for each.
+    /// Call from DOD/Screenshots menu or via exec.
+    /// </summary>
+    [MenuItem("DOD/Screenshots/App Store — All Resolutions")]
+    public static void CaptureAppStoreAllResolutions()
+    {
+        // Queue all resolutions — process one at a time via polling
+        var resolutions = GameViewResolution.AppStoreResolutions;
+        string rezList = "";
+        foreach (var (name, w, h) in resolutions)
+            rezList += $"{name},{w},{h}\n";
+
+        EditorPrefs.SetString("AppStore_RezQueue", rezList.TrimEnd('\n'));
+        EditorPrefs.SetInt("AppStore_RezIndex", 0);
+        processNextAppStoreResolution();
+    }
+
+    static void processNextAppStoreResolution()
+    {
+        string queue = EditorPrefs.GetString("AppStore_RezQueue", "");
+        int index = EditorPrefs.GetInt("AppStore_RezIndex", 0);
+        string[] entries = queue.Split('\n');
+
+        if (index >= entries.Length || string.IsNullOrEmpty(queue))
+        {
+            EditorPrefs.DeleteKey("AppStore_RezQueue");
+            EditorPrefs.DeleteKey("AppStore_RezIndex");
+            Debug.Log("[PlayModeScreenshot] All App Store resolutions captured!");
+            return;
+        }
+
+        string[] parts = entries[index].Split(',');
+        if (parts.Length < 3) return;
+
+        string rezName = parts[0].Trim();
+        int width = int.Parse(parts[1].Trim());
+        int height = int.Parse(parts[2].Trim());
+
+        Debug.Log($"[PlayModeScreenshot] Setting resolution: {rezName} ({width}x{height})");
+        GameViewResolution.SetResolution(width, height);
+
+        // Write flag with subfolder info
+        string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Screenshots", rezName));
+        Directory.CreateDirectory(dir);
+
+        string donePath = Path.Combine(dir, DONE_FILE);
+        if (File.Exists(donePath)) File.Delete(donePath);
+
+        string flagPath = Path.Combine(Application.dataPath, "..", "Screenshots", FLAG_FILE);
+        File.WriteAllText(flagPath, $"{dir}\n{donePath}\ngameplay");
+
+        Application.runInBackground = true;
+        PlayerSettings.runInBackground = true;
+
+        // Set up completion callback — when this capture finishes, move to next resolution
+        EditorPrefs.SetBool(PREF_WAITING, true);
+        EditorPrefs.SetString(PREF_WAITING + "_Done", donePath);
+        EditorPrefs.SetBool("AppStore_MultiRez", true);
+
+        EditorApplication.EnterPlaymode();
+    }
+
+    static void checkMultiRezContinuation()
+    {
+        if (!EditorPrefs.GetBool("AppStore_MultiRez", false)) return;
+        EditorPrefs.DeleteKey("AppStore_MultiRez");
+
+        int index = EditorPrefs.GetInt("AppStore_RezIndex", 0);
+        EditorPrefs.SetInt("AppStore_RezIndex", index + 1);
+
+        // Delay to let editor settle after exiting play mode
+        EditorApplication.delayCall += processNextAppStoreResolution;
+    }
+
     static void WriteFlagAndEnter(string mode)
     {
         string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Screenshots"));
@@ -87,6 +163,9 @@ public static class PlayModeScreenshot
         File.Delete(doneFilePath);
         Debug.Log("[PlayModeScreenshot] Done. Exiting Play mode.");
         EditorApplication.ExitPlaymode();
+
+        // If multi-rez capture is in progress, queue the next resolution
+        EditorApplication.delayCall += checkMultiRezContinuation;
     }
 }
 #endif
