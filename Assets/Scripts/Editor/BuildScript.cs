@@ -67,6 +67,7 @@ public static class BuildScript
             "-configuration Release " +
             "-destination \"generic/platform=iOS\" " +
             $"-archivePath \"{archivePath}\" " +
+            "-allowProvisioningUpdates " +
             "archive");
 
         if (archiveResult != 0)
