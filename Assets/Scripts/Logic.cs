@@ -161,33 +161,75 @@ public static class Logic
 
         // 2. Determine randomized dot count per container FIRST, then distribute.
         //    Vary container count: base +/- up to 30%, minimum numCols (1 per column).
+        //    Total dots must not exceed MaxDotsPerColumn * numCols.
+        int maxTotalDots = bal.MaxDotsPerColumn * numCols;
         int[] containerCounts = new int[totalContainers];
+        int totalDots = 0;
         for (int layer = 0; layer < totalContainers; layer++)
         {
             int variance = Mathf.Max(1, count * 3 / 10);
             int cc = count + Random.Range(-variance, variance + 1);
             cc = Mathf.Max(numCols, cc); // at least 1 per column
+            // Cap so we don't exceed total capacity
+            if (totalDots + cc > maxTotalDots)
+                cc = Mathf.Max(numCols, maxTotalDots - totalDots);
             containerCounts[layer] = cc;
+            totalDots += cc;
         }
 
         // 3. Distribute each layer's dots across columns with randomized splits.
         //    Each layer has containerCounts[layer] dots, minimum 1 per column.
-        //    Remaining dots assigned randomly to columns.
+        //    Remaining dots assigned randomly, hard-capped per column.
         int[] layerSplit = new int[totalContainers * numCols];
+        int[] colTotal = new int[numCols]; // running total per column
         for (int layer = 0; layer < totalContainers; layer++)
         {
             int layerCount = containerCounts[layer];
-            // Start with 1 per column
-            for (int c = 0; c < numCols; c++)
-                layerSplit[layer * numCols + c] = 1;
+            int assigned = 0;
 
-            // Distribute remaining dots randomly
-            int remaining = layerCount - numCols;
-            for (int r = 0; r < remaining; r++)
+            // Start with 1 per column (if room)
+            for (int c = 0; c < numCols; c++)
             {
-                int c = Random.Range(0, numCols);
-                layerSplit[layer * numCols + c]++;
+                if (colTotal[c] < bal.MaxDotsPerColumn && assigned < layerCount)
+                {
+                    layerSplit[layer * numCols + c] = 1;
+                    assigned++;
+                }
             }
+
+            // Distribute remaining dots: build list of eligible columns, pick randomly
+            int remaining = layerCount - assigned;
+            while (remaining > 0)
+            {
+                // Find columns with room
+                int eligible = 0;
+                for (int c = 0; c < numCols; c++)
+                {
+                    if (colTotal[c] + layerSplit[layer * numCols + c] < bal.MaxDotsPerColumn)
+                        eligible++;
+                }
+                if (eligible == 0) break; // no room anywhere — drop remaining dots
+
+                int pick = Random.Range(0, eligible);
+                int idx = 0;
+                for (int c = 0; c < numCols; c++)
+                {
+                    if (colTotal[c] + layerSplit[layer * numCols + c] < bal.MaxDotsPerColumn)
+                    {
+                        if (idx == pick)
+                        {
+                            layerSplit[layer * numCols + c]++;
+                            remaining--;
+                            break;
+                        }
+                        idx++;
+                    }
+                }
+            }
+
+            // Update running totals
+            for (int c = 0; c < numCols; c++)
+                colTotal[c] += layerSplit[layer * numCols + c];
         }
 
         // 3. Build dot columns from layers (bottom-up)
