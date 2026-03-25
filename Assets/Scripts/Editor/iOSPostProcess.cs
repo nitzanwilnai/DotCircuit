@@ -21,35 +21,9 @@ public static class iOSPostProcess
 
         plist.WriteToFile(plistPath);
 
-        // ── Entitlements (In-App Purchase) ──────────────────────────────
-        string entitlementsFileName = "Unity-iPhone.entitlements";
-        string entitlementsPath = Path.Combine(path, entitlementsFileName);
-
-        PlistDocument entitlements;
-        if (File.Exists(entitlementsPath))
-        {
-            entitlements = new PlistDocument();
-            entitlements.ReadFromFile(entitlementsPath);
-        }
-        else
-        {
-            entitlements = new PlistDocument();
-        }
-
-        // Add In-App Purchase entitlement
-        entitlements.root.SetBoolean("com.apple.developer.in-app-payments", true);
-
-        entitlements.WriteToFile(entitlementsPath);
-
-        // Tell Xcode project to use the entitlements file
-        string projPath = PBXProject.GetPBXProjectPath(path);
-        PBXProject proj = new PBXProject();
-        proj.ReadFromFile(projPath);
-
-        string mainTarget = proj.GetUnityMainTargetGuid();
-        proj.SetBuildProperty(mainTarget, "CODE_SIGN_ENTITLEMENTS", entitlementsFileName);
-
-        proj.WriteToFile(projPath);
+        // Note: In-App Purchase does NOT need an entitlements file entry.
+        // It requires the capability enabled on the App ID in Apple Developer portal.
+        // Xcode with automatic signing will handle provisioning if the App ID is set up.
     }
 }
 #endif
