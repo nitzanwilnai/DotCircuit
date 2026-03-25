@@ -51,6 +51,13 @@ public static class BuildScript
         }
         UnityEngine.Debug.Log("[BuildScript] Xcode project built at: " + IOS_BUILD_PATH);
 
+        ArchiveAndUploadIOS();
+    }
+
+    [MenuItem("DOD/Build/iOS — Archive & Upload (skip Unity build)")]
+    public static void ArchiveAndUploadIOS()
+    {
+
         string projectPath = Path.GetFullPath(IOS_BUILD_PATH);
         string archivePath = Path.GetFullPath("Builds/DotCircuit.xcarchive");
 
