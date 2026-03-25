@@ -14,7 +14,7 @@ public static class BuildScript
 
     const string IOS_BUILD_PATH     = "Builds/iOS";
     const string ANDROID_BUILD_PATH = "Builds/Android/DotCircuit.apk";
-    const string BUNDLE_ID          = "com.nitzan.games.dotcircuit";
+    const string BUNDLE_ID          = "com.nitzan.games.Dot-Circuit";
     const string PRODUCT_NAME       = "Dot Circuit";
     const string SCHEME             = "Unity-iPhone";
 
