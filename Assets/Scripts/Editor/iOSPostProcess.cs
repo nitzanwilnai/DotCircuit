@@ -11,6 +11,7 @@ public static class iOSPostProcess
     {
         if (target != BuildTarget.iOS) return;
 
+        // ── Info.plist ──────────────────────────────────────────────────
         string plistPath = Path.Combine(path, "Info.plist");
         PlistDocument plist = new PlistDocument();
         plist.ReadFromFile(plistPath);
@@ -19,6 +20,36 @@ public static class iOSPostProcess
         plist.root.SetBoolean("ITSAppUsesNonExemptEncryption", false);
 
         plist.WriteToFile(plistPath);
+
+        // ── Entitlements (In-App Purchase) ──────────────────────────────
+        string entitlementsFileName = "Unity-iPhone.entitlements";
+        string entitlementsPath = Path.Combine(path, entitlementsFileName);
+
+        PlistDocument entitlements;
+        if (File.Exists(entitlementsPath))
+        {
+            entitlements = new PlistDocument();
+            entitlements.ReadFromFile(entitlementsPath);
+        }
+        else
+        {
+            entitlements = new PlistDocument();
+        }
+
+        // Add In-App Purchase entitlement
+        entitlements.root.SetBoolean("com.apple.developer.in-app-payments", true);
+
+        entitlements.WriteToFile(entitlementsPath);
+
+        // Tell Xcode project to use the entitlements file
+        string projPath = PBXProject.GetPBXProjectPath(path);
+        PBXProject proj = new PBXProject();
+        proj.ReadFromFile(projPath);
+
+        string mainTarget = proj.GetUnityMainTargetGuid();
+        proj.SetBuildProperty(mainTarget, "CODE_SIGN_ENTITLEMENTS", entitlementsFileName);
+
+        proj.WriteToFile(projPath);
     }
 }
 #endif
