@@ -54,6 +54,10 @@ public class Balance
     public int NumActiveColors;
     public int[] ActiveColorMap; // maps local color index (0..NumActiveColors-1) to global color (0..5)
 
+    // Mixed stack difficulty — fraction of stacks guaranteed to match an exposed bottom dot
+    // 1.0 = all match (easy), 0.0 = no guarantee (hard)
+    public float GuaranteedMatchFraction = 1.0f;
+
     // One-time init for layout and allocation sizes
     public static void Init(Balance bal)
     {
@@ -101,6 +105,7 @@ public class Balance
         bal.NumActiveColors = GetNumActiveColors(level);
         bal.DotsPerColumn = bal.NumActiveColors * 10;
         bal.ContainersPerStack = bal.NumActiveColors;
+        bal.GuaranteedMatchFraction = GetGuaranteedMatchFraction(level);
 
         // Pick a random subset of colors from all 6, shuffled
         int[] allColors = { 0, 1, 2, 3, 4, 5 };
@@ -116,6 +121,14 @@ public class Balance
         bal.ActiveColorMap = new int[bal.NumActiveColors];
         for (int i = 0; i < bal.NumActiveColors; i++)
             bal.ActiveColorMap[i] = allColors[i];
+    }
+
+    public static float GetGuaranteedMatchFraction(int level)
+    {
+        if (level < 10) return 1.0f;   // 1-9: all stacks match
+        if (level < 15) return 0.67f;  // 10-14: 2 of 3 match
+        if (level < 20) return 0.33f;  // 15-19: 1 of 3 match
+        return 0.0f;                    // 20+: no guarantee
     }
 
     public static int GetNumActiveColors(int level)

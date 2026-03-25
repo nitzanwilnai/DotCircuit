@@ -226,6 +226,89 @@ public static class Logic
             gd.StackContainerCount[idx] = count;
             gd.StackSize[s]++;
         }
+
+        // Mixed stacks: make some stack tops NOT match any exposed bottom dot
+        applyMixedStacks(gd, bal);
+    }
+
+    /// <summary>
+    /// Swaps the top container of some stacks to a color that doesn't match
+    /// any exposed bottom dot. The number of stacks forced to mismatch is
+    /// determined by bal.GuaranteedMatchFraction.
+    /// </summary>
+    static void applyMixedStacks(GameData gd, Balance bal)
+    {
+        if (bal.GuaranteedMatchFraction >= 1.0f) return;
+
+        int numStacks = bal.NumContainerStacks;
+        int requiredMatches = Mathf.CeilToInt(numStacks * bal.GuaranteedMatchFraction);
+        int mismatchCount = numStacks - requiredMatches;
+        if (mismatchCount <= 0) return;
+
+        // Find exposed bottom dot colors (bottom of each column = highest index)
+        Span<int> exposedColors = stackalloc int[bal.NumDotColumns];
+        for (int c = 0; c < bal.NumDotColumns; c++)
+        {
+            int bottomIdx = c * bal.MaxDotsPerColumn + gd.DotColumnCount[c] - 1;
+            exposedColors[c] = gd.DotColor[bottomIdx];
+        }
+
+        // Find stack top colors
+        Span<int> stackTopIdx = stackalloc int[numStacks];
+        for (int s = 0; s < numStacks; s++)
+            stackTopIdx[s] = s * bal.MaxContainersPerStack; // top = index 0
+
+        // Collect colors NOT exposed at any bottom dot
+        Span<int> mismatchColors = stackalloc int[bal.NumActiveColors];
+        int mismatchColorCount = 0;
+        for (int i = 0; i < bal.NumActiveColors; i++)
+        {
+            int color = bal.ActiveColorMap[i];
+            bool exposed = false;
+            for (int c = 0; c < bal.NumDotColumns; c++)
+            {
+                if (exposedColors[c] == color) { exposed = true; break; }
+            }
+            if (!exposed)
+                mismatchColors[mismatchColorCount++] = color;
+        }
+
+        // If no mismatch colors available (all colors are exposed), nothing to do
+        if (mismatchColorCount == 0) return;
+
+        // Shuffle stack indices to randomize which stacks get mismatched
+        Span<int> stackOrder = stackalloc int[numStacks];
+        for (int i = 0; i < numStacks; i++) stackOrder[i] = i;
+        for (int i = numStacks - 1; i > 0; i--)
+        {
+            int j = Random.Range(0, i + 1);
+            int tmp = stackOrder[i];
+            stackOrder[i] = stackOrder[j];
+            stackOrder[j] = tmp;
+        }
+
+        // Apply mismatches to the first mismatchCount stacks in shuffled order
+        int applied = 0;
+        for (int si = 0; si < numStacks && applied < mismatchCount; si++)
+        {
+            int s = stackOrder[si];
+            if (gd.StackSize[s] <= 0) continue;
+
+            int idx = stackTopIdx[s];
+            int currentColor = gd.StackContainerColor[idx];
+
+            // Only mismatch if currently matching — preserve already-mismatched stacks
+            bool currentlyMatches = false;
+            for (int c = 0; c < bal.NumDotColumns; c++)
+            {
+                if (exposedColors[c] == currentColor) { currentlyMatches = true; break; }
+            }
+            if (!currentlyMatches) { applied++; continue; } // already mismatched
+
+            // Swap to a random mismatch color
+            gd.StackContainerColor[idx] = mismatchColors[Random.Range(0, mismatchColorCount)];
+            applied++;
+        }
     }
 
     public static void Tick(GameData gd, Balance bal, float dt)
