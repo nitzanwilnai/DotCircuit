@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(unity-agent-cli:*)",
+      "Bash(unity-agent-cli check:*)",
+      "Bash(unity-agent-cli exec:*)",
+      "Bash(unity-agent-cli doctor:*)"
+    ]
+  }
+}

@@ -166,9 +166,9 @@ PlayerSettings:
   androidMaxAspectRatio: 2.4
   androidMinAspectRatio: 1
   applicationIdentifier:
+    Android: com.nitzan.games.Dot-Circuit
     Standalone: com.nitzan.games.Dot-Circuit
     iPhone: com.nitzan.games.Dot-Circuit
-    Android: com.nitzan.games.Dot-Circuit
   buildNumber:
     Standalone: 0
     VisionOS: 0
