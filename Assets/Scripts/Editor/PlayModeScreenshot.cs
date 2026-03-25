@@ -25,15 +25,20 @@ public static class PlayModeScreenshot
 
     public static void CaptureOnNextPlay()
     {
-        WriteFlagAndEnter(false);
+        WriteFlagAndEnter("single");
     }
 
     public static void CaptureAllScreens()
     {
-        WriteFlagAndEnter(true);
+        WriteFlagAndEnter("all");
     }
 
-    static void WriteFlagAndEnter(bool all)
+    public static void CaptureGameplayScreenshots()
+    {
+        WriteFlagAndEnter("gameplay");
+    }
+
+    static void WriteFlagAndEnter(string mode)
     {
         string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Screenshots"));
         Directory.CreateDirectory(dir);
@@ -43,7 +48,7 @@ public static class PlayModeScreenshot
 
         // Write flag file that ScreenshotHelper reads at runtime
         string flagPath = Path.Combine(dir, FLAG_FILE);
-        File.WriteAllText(flagPath, $"{dir}\n{donePath}\n{(all ? "all" : "single")}");
+        File.WriteAllText(flagPath, $"{dir}\n{donePath}\n{mode}");
 
         // Ensure Unity runs in background so screenshots work without focus
         Application.runInBackground = true;

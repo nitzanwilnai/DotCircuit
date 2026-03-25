@@ -10,7 +10,7 @@ public class ScreenshotHelper : MonoBehaviour
 {
     static string s_saveDir;
     static string s_doneFile;
-    static bool s_captureAll;
+    static string s_captureMode;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void AutoStart()
@@ -26,9 +26,9 @@ public class ScreenshotHelper : MonoBehaviour
 
         s_saveDir = lines[0];
         s_doneFile = lines[1];
-        s_captureAll = lines[2] == "all";
+        s_captureMode = lines[2];
 
-        Debug.Log($"[ScreenshotHelper] AutoStart: dir={s_saveDir} all={s_captureAll}");
+        Debug.Log($"[ScreenshotHelper] AutoStart: dir={s_saveDir} mode={s_captureMode}");
 
         var go = new GameObject("ScreenshotHelper");
         DontDestroyOnLoad(go);
@@ -38,7 +38,12 @@ public class ScreenshotHelper : MonoBehaviour
     void Start()
     {
         Debug.Log("[ScreenshotHelper] Start — beginning capture coroutine");
-        StartCoroutine(s_captureAll ? CaptureAllScreens() : CaptureSingle());
+        if (s_captureMode == "gameplay")
+            StartCoroutine(CaptureGameplayScreenshots());
+        else if (s_captureMode == "all")
+            StartCoroutine(CaptureAllScreens());
+        else
+            StartCoroutine(CaptureSingle());
     }
 
     IEnumerator CaptureSingle()
@@ -204,6 +209,74 @@ public class ScreenshotHelper : MonoBehaviour
         {
             Debug.LogError($"[ScreenshotHelper] SaveScreenshot failed: {e}");
         }
+    }
+
+    IEnumerator CaptureGameplayScreenshots()
+    {
+        yield return new WaitForSeconds(2f);
+
+        var allGames = FindObjectsByType<Game>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        if (allGames.Length == 0) { WriteDone(); yield break; }
+
+        Game game = allGames[0];
+        int[] levels = { 1, 5, 10, 15, 20 };
+
+        for (int i = 0; i < levels.Length; i++)
+        {
+            int level = levels[i];
+
+            // Start the level via reflection
+            var startLevel = typeof(Game).GetMethod("startLevel",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            startLevel?.Invoke(game, new object[] { level });
+            invokeSetMenuState(game, MENU_STATE.IN_GAME);
+
+            yield return new WaitForSeconds(0.5f);
+
+            // Deploy containers onto the track
+            var gd = getGameData(game);
+            var bal = getBalance(game);
+            if (gd != null && bal != null)
+            {
+                int toPlace = Mathf.Min(bal.NumContainerStacks, gd.TrackCapacity);
+                for (int s = 0; s < toPlace; s++)
+                {
+                    if (gd.StackSize[s] <= 0) continue;
+                    if (gd.OnTrackCount >= gd.TrackCapacity) break;
+
+                    int topIdx = s * bal.MaxContainersPerStack + gd.StackSize[s] - 1;
+                    int color = gd.StackContainerColor[topIdx];
+                    int count = gd.StackContainerCount[topIdx];
+                    gd.StackSize[s]--;
+
+                    for (int ci = 0; ci < bal.MaxContainersTotal; ci++)
+                    {
+                        if (gd.TrackContainerActive[ci]) continue;
+                        gd.TrackContainerColor[ci] = color;
+                        gd.TrackContainerCount[ci] = count;
+                        gd.TrackContainerProgress[ci] = bal.ContainerEntryProgress;
+                        gd.TrackContainerPrevProgress[ci] = bal.ContainerEntryProgress;
+                        gd.TrackContainerActive[ci] = true;
+                        gd.TrackContainerCollecting[ci] = false;
+                        gd.TrackContainerBlocked[ci] = false;
+                        gd.OnTrackCount++;
+                        break;
+                    }
+                    yield return new WaitForSeconds(0.3f);
+                }
+            }
+
+            // Let the game run for a bit so containers spread out on the track
+            yield return new WaitForSeconds(2f);
+
+            yield return new WaitForEndOfFrame();
+            string filename = $"appstore_gameplay_{i + 1}_level{level}.png";
+            SaveScreenshot(Path.Combine(s_saveDir, filename));
+            Debug.Log($"[ScreenshotHelper] Captured {filename}");
+        }
+
+        WriteDone();
+        Destroy(gameObject);
     }
 
     GameData getGameData(Game game)
