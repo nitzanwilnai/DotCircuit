@@ -510,28 +510,9 @@ public static class Logic
                 shouldRecycle = true;
             }
 
-            // No matching dots remain — remove but still recycle
-            if (!shouldRemove)
-            {
-                int color = gd.TrackContainerColor[i];
-                bool hasMatchingDots = false;
-                for (int c = 0; c < bal.NumDotColumns && !hasMatchingDots; c++)
-                {
-                    for (int d = 0; d < gd.DotColumnCount[c]; d++)
-                    {
-                        if (gd.DotColor[c * bal.MaxDotsPerColumn + d] == color)
-                        {
-                            hasMatchingDots = true;
-                            break;
-                        }
-                    }
-                }
-                if (!hasMatchingDots)
-                {
-                    shouldRemove = true;
-                    shouldRecycle = true;
-                }
-            }
+            // Non-matching containers stay on the track — they orbit until
+            // a matching dot is exposed or the player uses a powerup.
+            // Only remove when count reaches 0 (fully collected).
 
             if (shouldRemove)
             {
