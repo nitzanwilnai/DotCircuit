@@ -60,7 +60,12 @@
       "Bash(done)",
       "Bash(xcodebuild -workspace \"Builds/iOS/Unity-iPhone.xcworkspace\" -scheme \"Unity-iPhone\" -configuration Release -destination \"generic/platform=iOS\" -archivePath \"Builds/DotCircuit.xcarchive\" -allowProvisioningUpdates archive)",
       "Bash(for run:*)",
-      "Bash(do curl:*)"
+      "Bash(do curl:*)",
+      "Bash(grep -a [LevelTester] ~/Library/Logs/Unity/Editor.log)",
+      "Bash(curl -s -X POST http://127.0.0.1:5142/execute -H \"Content-Type: application/json\" -d '{\"\"method\"\":\"\"LevelTester.RunAllLevels\\(\\)\"\"}')",
+      "Bash(curl -s -X POST http://127.0.0.1:5142/execute -H \"Content-Type: application/json\" -d '{\"\"method\"\":\"\"UnityEditor.AssetDatabase.Refresh\\(\\)\"\"}')",
+      "Bash(curl -s -X POST http://127.0.0.1:5142/execute -H \"Content-Type: application/json\" -d '{\"\"method\"\":\"\"UnityEditor.EditorUtility.RequestScriptReload\\(\\)\"\"}')",
+      "Bash(curl -s -X POST http://127.0.0.1:5142/execute -H \"Content-Type: application/json\" -d '{\"\"\"\"method\"\"\"\":\"\"\"\"UnityEngine.Debug.Log\\(\\\\\"\"\"\"TEST_MARKER_123\\\\\"\"\"\"\\)\"\"\"\"}' -v)"
     ]
   }
 }
