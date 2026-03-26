@@ -82,6 +82,15 @@ public class LevelSelectScreen : MonoBehaviour
         for (int i = 0; i < m_cellCount; i++)
             m_levelCells[i].SetActive(false);
 
+        // Disable ContentSizeFitter and set content height manually
+        // (ContentSizeFitter only measures active children, breaks virtualization)
+        var csf = m_gridContent.GetComponent<ContentSizeFitter>();
+        if (csf != null) csf.enabled = false;
+        int totalRows = (numLevels + COLS - 1) / COLS;
+        float contentHeight = PAD_TOP + totalRows * m_rowHeight - SPACING_Y + 32f; // 32 = bottom padding
+        var contentRT = (RectTransform)m_gridContent;
+        contentRT.sizeDelta = new Vector2(contentRT.sizeDelta.x, contentHeight);
+
         gameObject.SetActive(true);
 
         // Scroll to current level
