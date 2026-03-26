@@ -79,37 +79,21 @@ public static class LevelTester
 
     static SimResult simulate(GameData gd, Balance bal)
     {
+        int nextStack = 0;
+
         for (int frame = 0; frame < MAX_FRAMES; frame++)
         {
-            // Fill track with matching containers
+            // Round-robin: try stacks starting from nextStack
             if (gd.OnTrackCount < gd.TrackCapacity)
             {
-                int bestStack = -1;
-                int bestScore = 0;
-
-                for (int s = 0; s < bal.NumContainerStacks; s++)
+                for (int attempt = 0; attempt < bal.NumContainerStacks; attempt++)
                 {
+                    int s = (nextStack + attempt) % bal.NumContainerStacks;
                     if (gd.StackSize[s] <= 0) continue;
-                    int topIdx = s * bal.MaxContainersPerStack + gd.StackSize[s] - 1;
-                    int color = gd.StackContainerColor[topIdx];
-
-                    int matchCount = 0;
-                    for (int c = 0; c < bal.NumDotColumns; c++)
-                    {
-                        if (gd.DotColumnCount[c] <= 0) continue;
-                        int bottomIdx = c * bal.MaxDotsPerColumn + gd.DotColumnCount[c] - 1;
-                        if (gd.DotColor[bottomIdx] == color) matchCount++;
-                    }
-
-                    if (matchCount > bestScore)
-                    {
-                        bestScore = matchCount;
-                        bestStack = s;
-                    }
+                    gd.InputTapStackIndex = s;
+                    nextStack = (s + 1) % bal.NumContainerStacks;
+                    break;
                 }
-
-                if (bestStack >= 0)
-                    gd.InputTapStackIndex = bestStack;
             }
 
             Logic.Tick(gd, bal, DT);
