@@ -5,15 +5,16 @@ using TMPro;
 /// <summary>
 /// DOD pattern: pure visual layer for the level select screen.
 /// Dynamically populates a scrollable grid of level cells from MetaData.
-/// All navigation callbacks are assigned by Game before Show() is called.
+/// Only cells visible in the scroll viewport are active (virtualized).
 /// </summary>
 public class LevelSelectScreen : MonoBehaviour
 {
     // ── Cached UI references ──────────────────────────────────────────────────
     TMP_Text   m_goldText;
     Button     m_navHomeButton;
-    Transform  m_gridContent;    // GridLayoutGroup content inside ScrollRect
+    Transform  m_gridContent;
     ScrollRect m_scrollRect;
+    RectTransform m_viewportRT;
 
     // ── Cell pool (dynamically sized) ─────────────────────────────────────────
     GameObject[] m_levelCells;
@@ -22,6 +23,14 @@ public class LevelSelectScreen : MonoBehaviour
     GameObject[] m_lockIcons;
     Image[]      m_cellBgs;
     int          m_cellCount;
+    int          m_numLevels;
+
+    // ── Grid layout cache ────────────────────────────────────────────────────
+    const int   COLS        = 5;
+    const float CELL_HEIGHT = 160f;
+    const float SPACING_Y   = 22f;
+    const float PAD_TOP     = 16f;
+    float m_rowHeight; // CELL_HEIGHT + SPACING_Y
 
     // ── Sprites ───────────────────────────────────────────────────────────────
     [SerializeField] Sprite m_starFilledSprite;
@@ -41,8 +50,8 @@ public class LevelSelectScreen : MonoBehaviour
     public System.Action          OnNavHome;
     public System.Action<int>     OnLevelSelected;
 
-    // ── Internal ──────────────────────────────────────────────────────────────
-    int m_currentLevel;
+    // ── Cached metadata for visibility updates ───────────────────────────────
+    MetaData m_metaData;
 
     public void Init()
     {
@@ -52,66 +61,115 @@ public class LevelSelectScreen : MonoBehaviour
         m_navHomeButton = guiRef.GetButton("NavHome");
         m_scrollRect    = GetComponentInChildren<ScrollRect>(true);
         m_gridContent   = m_scrollRect.content;
+        m_viewportRT    = m_scrollRect.GetComponent<RectTransform>();
+        m_rowHeight     = CELL_HEIGHT + SPACING_Y;
 
         m_navHomeButton.onClick.AddListener(() => OnNavHome?.Invoke());
+        m_scrollRect.onValueChanged.AddListener(onScroll);
 
         gameObject.SetActive(false);
     }
 
     public void Show(MetaData metaData, int numLevels)
     {
-        m_currentLevel  = metaData.CurrentLevel;
+        m_metaData   = metaData;
+        m_numLevels  = numLevels;
         m_goldText.text = metaData.TotalGold.ToString();
 
         ensureCells(numLevels);
 
-        for (int i = 0; i < numLevels; i++)
-        {
-            int levelNum    = i + 1;
-            bool isUnlocked = levelNum <= metaData.HighestUnlockedLevel;
-            bool isCurrent  = levelNum == metaData.CurrentLevel;
-            int  stars      = metaData.LevelStars[levelNum];
-
-            m_levelCells[i].SetActive(true);
-
-            m_cellBgs[i].sprite = isCurrent ? m_cellCurrentSprite : m_cellNormalSprite;
-            m_cellBgs[i].color  = isUnlocked ? Color.white : COL_CELL_LOCKED;
-
-            m_levelNumbers[i].text  = levelNum.ToString();
-            m_levelNumbers[i].color = isCurrent  ? COL_NUM_CURRENT
-                                    : isUnlocked ? COL_NUM_NORMAL
-                                    :              COL_NUM_LOCKED;
-
-            bool showStars = isUnlocked && !isCurrent;
-            for (int s = 0; s < 3; s++)
-            {
-                m_cellStars[i][s].gameObject.SetActive(showStars);
-                if (showStars)
-                    m_cellStars[i][s].sprite = (s < stars) ? m_starFilledSprite : m_starEmptySprite;
-            }
-
-            m_lockIcons[i].SetActive(!isUnlocked);
-            m_levelNumbers[i].gameObject.SetActive(isUnlocked);
-
-            Button btn = m_levelCells[i].GetComponent<Button>();
-            if (btn != null) btn.interactable = isUnlocked;
-        }
-
-        // Hide excess cells if pool is larger than numLevels
-        for (int i = numLevels; i < m_cellCount; i++)
+        // Start all cells inactive — updateVisibility will activate the right ones
+        for (int i = 0; i < m_cellCount; i++)
             m_levelCells[i].SetActive(false);
 
-        // Scroll to show the current level
+        gameObject.SetActive(true);
+
+        // Scroll to current level
         Canvas.ForceUpdateCanvases();
-        float normalizedPos = 1f - Mathf.Clamp01((float)(m_currentLevel - 1) / Mathf.Max(1, numLevels - 1));
+        float normalizedPos = 1f - Mathf.Clamp01((float)(metaData.CurrentLevel - 1) / Mathf.Max(1, numLevels - 1));
         m_scrollRect.verticalNormalizedPosition = Mathf.Clamp01(normalizedPos + 0.05f);
 
-        gameObject.SetActive(true);
+        updateVisibility();
     }
 
     public void Hide()
     {
         gameObject.SetActive(false);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Scroll virtualization
+    // ─────────────────────────────────────────────────────────────────────────
+    void onScroll(Vector2 _)
+    {
+        updateVisibility();
+    }
+
+    void updateVisibility()
+    {
+        if (m_levelCells == null || m_numLevels == 0) return;
+
+        // Content top is at localPosition.y (positive = scrolled down)
+        float contentY = ((RectTransform)m_gridContent).anchoredPosition.y;
+        float viewHeight = m_viewportRT.rect.height;
+
+        // Visible Y range in content space (0 = top of content, positive = downward)
+        float visibleTop = contentY - m_rowHeight; // one row buffer above
+        float visibleBottom = contentY + viewHeight + m_rowHeight; // one row buffer below
+
+        int totalRows = (m_numLevels + COLS - 1) / COLS;
+
+        int firstVisibleRow = Mathf.Max(0, Mathf.FloorToInt((visibleTop - PAD_TOP) / m_rowHeight));
+        int lastVisibleRow  = Mathf.Min(totalRows - 1, Mathf.FloorToInt((visibleBottom - PAD_TOP) / m_rowHeight));
+
+        int firstVisibleCell = firstVisibleRow * COLS;
+        int lastVisibleCell  = Mathf.Min(m_numLevels - 1, (lastVisibleRow + 1) * COLS - 1);
+
+        for (int i = 0; i < m_numLevels; i++)
+        {
+            bool shouldBeVisible = i >= firstVisibleCell && i <= lastVisibleCell;
+            bool isActive = m_levelCells[i].activeSelf;
+
+            if (shouldBeVisible && !isActive)
+            {
+                populateCell(i);
+                m_levelCells[i].SetActive(true);
+            }
+            else if (!shouldBeVisible && isActive)
+            {
+                m_levelCells[i].SetActive(false);
+            }
+        }
+    }
+
+    void populateCell(int i)
+    {
+        int levelNum    = i + 1;
+        bool isUnlocked = levelNum <= m_metaData.HighestUnlockedLevel;
+        bool isCurrent  = levelNum == m_metaData.CurrentLevel;
+        int  stars      = m_metaData.LevelStars[levelNum];
+
+        m_cellBgs[i].sprite = isCurrent ? m_cellCurrentSprite : m_cellNormalSprite;
+        m_cellBgs[i].color  = isUnlocked ? Color.white : COL_CELL_LOCKED;
+
+        m_levelNumbers[i].text  = levelNum.ToString();
+        m_levelNumbers[i].color = isCurrent  ? COL_NUM_CURRENT
+                                : isUnlocked ? COL_NUM_NORMAL
+                                :              COL_NUM_LOCKED;
+
+        bool showStars = isUnlocked && !isCurrent;
+        for (int s = 0; s < 3; s++)
+        {
+            m_cellStars[i][s].gameObject.SetActive(showStars);
+            if (showStars)
+                m_cellStars[i][s].sprite = (s < stars) ? m_starFilledSprite : m_starEmptySprite;
+        }
+
+        m_lockIcons[i].SetActive(!isUnlocked);
+        m_levelNumbers[i].gameObject.SetActive(isUnlocked);
+
+        Button btn = m_levelCells[i].GetComponent<Button>();
+        if (btn != null) btn.interactable = isUnlocked;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -124,7 +182,6 @@ public class LevelSelectScreen : MonoBehaviour
         int oldCount = m_cellCount;
         m_cellCount = needed;
 
-        // Grow arrays
         var newCells   = new GameObject[needed];
         var newNums    = new TMP_Text[needed];
         var newStars   = new Image[needed][];
@@ -223,6 +280,8 @@ public class LevelSelectScreen : MonoBehaviour
             starGO.GetComponent<RectTransform>().sizeDelta = new Vector2(20f, 20f);
             starImages[s] = starImg;
         }
+
+        cell.SetActive(false);
 
         cells[index] = cell;
         nums[index]  = numText;
