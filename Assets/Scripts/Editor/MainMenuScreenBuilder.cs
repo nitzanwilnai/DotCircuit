@@ -286,10 +286,7 @@ public static class MainMenuScreenBuilder
         scrollRT.anchorMax = new Vector2(1f, 1f);
         scrollRT.offsetMin = new Vector2(0f, 32f);
         scrollRT.offsetMax = new Vector2(0f, -200f);
-        Image scrollBg = scrollView.AddComponent<Image>();
-        scrollBg.color = new Color(0, 0, 0, 0); // transparent — needed for ScrollRect
-        Mask scrollMask = scrollView.AddComponent<Mask>();
-        scrollMask.showMaskGraphic = false;
+        scrollView.AddComponent<RectMask2D>();
 
         // Content (grid inside scroll)
         GameObject content = new GameObject("Content");
