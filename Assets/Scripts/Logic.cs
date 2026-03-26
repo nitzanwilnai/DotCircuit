@@ -520,13 +520,19 @@ public static class Logic
             if (!gd.TrackContainerActive[i]) continue;
             if (gd.TrackContainerCount[i] > 0) continue;
 
-            // Recycle: push container back onto its source stack (skip wildcards/powerups)
+            // Recycle: insert at bottom of source stack (skip wildcards/powerups)
             int s = gd.TrackContainerSourceStack[i];
             if (s >= 0 && gd.StackSize[s] < bal.MaxContainersPerStack)
             {
-                int idx = s * bal.MaxContainersPerStack + gd.StackSize[s];
-                gd.StackContainerColor[idx] = gd.TrackContainerColor[i];
-                gd.StackContainerCount[idx] = gd.TrackContainerOriginalCount[i];
+                int baseIdx = s * bal.MaxContainersPerStack;
+                // Shift existing containers up by one to make room at bottom
+                for (int k = gd.StackSize[s]; k > 0; k--)
+                {
+                    gd.StackContainerColor[baseIdx + k] = gd.StackContainerColor[baseIdx + k - 1];
+                    gd.StackContainerCount[baseIdx + k] = gd.StackContainerCount[baseIdx + k - 1];
+                }
+                gd.StackContainerColor[baseIdx] = gd.TrackContainerColor[i];
+                gd.StackContainerCount[baseIdx] = gd.TrackContainerOriginalCount[i];
                 gd.StackSize[s]++;
             }
 
