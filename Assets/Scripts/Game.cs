@@ -57,7 +57,7 @@ public class Game : Singleton<Game>
 
         if (m_gameData.GameState == GAME_STATE.PLAYING)
         {
-            m_board.Tick(m_gameData, m_balance, Time.deltaTime);
+            m_board.Tick(m_gameData, m_balance, m_metaData, Time.deltaTime);
 
             if (m_gameHUD != null)
                 m_gameHUD.Tick(m_metaData.TotalGold, new int[] {

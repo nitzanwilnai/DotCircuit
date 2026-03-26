@@ -32,6 +32,7 @@ public class GameData
     public int[] TrackContainerCollectColumn;
     public bool[] TrackContainerBlocked;
     public int[] TrackContainerSourceStack; // which stack this container came from
+    public int[] TrackContainerOriginalCount; // count when first placed on track (for recycling)
     public int OnTrackCount;
     public int TrackCapacity;
 

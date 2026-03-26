@@ -108,6 +108,7 @@ public static class Logic
         gd.TrackContainerCollectColumn = new int[max];
         gd.TrackContainerBlocked = new bool[max];
         gd.TrackContainerSourceStack = new int[max];
+        gd.TrackContainerOriginalCount = new int[max];
 
         gd.StackContainerColor = new int[max];
         gd.StackContainerCount = new int[max];
@@ -285,7 +286,7 @@ public static class Logic
         }
     }
 
-    public static void Tick(GameData gd, Balance bal, float dt)
+    public static void Tick(GameData gd, Balance bal, MetaData meta, float dt)
     {
         gd.GameTime += dt;
         handleInputTap(gd, bal);
@@ -293,7 +294,7 @@ public static class Logic
         checkCollection(gd, bal);
         processCollecting(gd, bal, dt);
         removeCompletedContainers(gd, bal);
-        gd.GameState = checkGameState(gd, bal, dt);
+        gd.GameState = checkGameState(gd, bal, meta, dt);
     }
 
     static void handleInputTap(GameData gd, Balance bal)
@@ -321,6 +322,7 @@ public static class Logic
             gd.TrackContainerCollecting[i] = false;
             gd.TrackContainerBlocked[i] = false;
             gd.TrackContainerSourceStack[i] = s;
+            gd.TrackContainerOriginalCount[i] = count;
             gd.OnTrackCount++;
             break;
         }
@@ -471,19 +473,27 @@ public static class Logic
         for (int i = 0; i < bal.MaxContainersTotal; i++)
         {
             if (!gd.TrackContainerActive[i]) continue;
+            if (gd.TrackContainerCount[i] > 0) continue;
 
-            // Container completed (count reached 0) — remove from track
-            if (gd.TrackContainerCount[i] <= 0)
+            // Recycle: push container back onto its source stack
+            int s = gd.TrackContainerSourceStack[i];
+            if (gd.StackSize[s] < bal.MaxContainersPerStack)
             {
-                gd.TrackContainerActive[i] = false;
-                gd.TrackContainerCollecting[i] = false;
-                gd.TrackContainerBlocked[i] = false;
-                gd.OnTrackCount--;
+                int idx = s * bal.MaxContainersPerStack + gd.StackSize[s];
+                gd.StackContainerColor[idx] = gd.TrackContainerColor[i];
+                gd.StackContainerCount[idx] = gd.TrackContainerOriginalCount[i];
+                gd.StackSize[s]++;
             }
+
+            // Remove from track
+            gd.TrackContainerActive[i] = false;
+            gd.TrackContainerCollecting[i] = false;
+            gd.TrackContainerBlocked[i] = false;
+            gd.OnTrackCount--;
         }
     }
 
-    static GAME_STATE checkGameState(GameData gd, Balance bal, float dt)
+    static GAME_STATE checkGameState(GameData gd, Balance bal, MetaData meta, float dt)
     {
         bool anyDots = false;
         for (int c = 0; c < bal.NumDotColumns; c++)
@@ -537,6 +547,12 @@ public static class Logic
 
         if (deadlocked)
         {
+            // Don't lose if the player has powerups to break the deadlock
+            bool hasPowerups = meta != null &&
+                (meta.BumperCount + meta.WildcardCount + meta.BombCount) > 0;
+            if (hasPowerups)
+                return GAME_STATE.PLAYING;
+
             gd.LoseTimer += dt;
             if (gd.LoseTimer >= bal.WinDelay)
                 return GAME_STATE.LOST;

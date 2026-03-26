@@ -230,14 +230,14 @@ public class Board : MonoBehaviour
         m_capacityText.gameObject.SetActive(false);
     }
 
-    public void Tick(GameData gd, Balance bal, float dt)
+    public void Tick(GameData gd, Balance bal, MetaData meta, float dt)
     {
         handleInput(gd, bal);
 
         for (int c = 0; c < bal.NumDotColumns; c++)
             m_prevDotColumnCount[c] = gd.DotColumnCount[c];
 
-        Logic.Tick(gd, bal, dt);
+        Logic.Tick(gd, bal, meta, dt);
 
         for (int c = 0; c < bal.NumDotColumns; c++)
         {
