@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -127,16 +126,8 @@ public static class Logic
         gd.LoseTimer = 0f;
         gd.ContinuesUsedThisLevel = 0;
 
-        // Generate level and validate solvability — regenerate up to 50 times
+        // Level is solvable by construction — no retry needed
         generateLevel(gd, bal);
-        applyMixedStacks(gd, bal);
-        int attempts = 0;
-        while (!isSolvable(gd, bal) && attempts < 50)
-        {
-            attempts++;
-            generateLevel(gd, bal);
-            applyMixedStacks(gd, bal);
-        }
     }
 
     static void generateLevel(GameData gd, Balance bal)
@@ -257,246 +248,20 @@ public static class Logic
             gd.TrackContainerBlocked[i] = false;
         }
 
-        // 5. Assign containers to stacks — randomized
+        // 5. Assign containers to stacks — deterministic round-robin
+        //    Each round has numCols containers (one per stack).
+        //    Push lowest layer first so highest layers end on top.
+        //    Play order: pop all 3 stacks each round, top round first.
         for (int s = 0; s < numCols; s++)
             gd.StackSize[s] = 0;
-        int[] stackAssign = new int[totalContainers];
-        for (int layer = 0; layer < totalContainers; layer++)
-            stackAssign[layer] = layer % numCols;
-        for (int round = 0; round < numColors; round++)
-        {
-            int start = round * numCols;
-            for (int i = numCols - 1; i > 0; i--)
-            {
-                int j = Random.Range(0, i + 1);
-                int tmp = stackAssign[start + i];
-                stackAssign[start + i] = stackAssign[start + j];
-                stackAssign[start + j] = tmp;
-            }
-        }
 
-        // Push containers (lowest layer first so highest layers end on top)
         for (int layer = 0; layer < totalContainers; layer++)
         {
-            int s = stackAssign[layer];
+            int s = layer % numCols;
             int idx = s * bal.MaxContainersPerStack + gd.StackSize[s];
             gd.StackContainerColor[idx] = layerColor[layer];
             gd.StackContainerCount[idx] = containerCounts[layer];
             gd.StackSize[s]++;
-        }
-    }
-
-    /// <summary>
-    /// Solvability check. Simulates parallel play with recycling.
-    /// Plays matching containers first, then non-matching to unblock stacks.
-    /// </summary>
-    static bool isSolvable(GameData gd, Balance bal)
-    {
-        int numCols = bal.NumDotColumns;
-        int numStacks = bal.NumContainerStacks;
-        int trackCap = bal.TrackStartCapacity;
-
-        int[] dotCount = new int[numCols];
-        Array.Copy(gd.DotColumnCount, dotCount, numCols);
-        int dotLen = numCols * bal.MaxDotsPerColumn;
-        int[] dotColor = new int[dotLen];
-        Array.Copy(gd.DotColor, dotColor, dotLen);
-
-        int stackLen = numStacks * bal.MaxContainersPerStack;
-        int[] stackSize = new int[numStacks];
-        int[] stackColor = new int[stackLen];
-        int[] stackCount = new int[stackLen];
-        Array.Copy(gd.StackSize, stackSize, numStacks);
-        Array.Copy(gd.StackContainerColor, stackColor, stackLen);
-        Array.Copy(gd.StackContainerCount, stackCount, stackLen);
-
-        int[] trackColor = new int[trackCap];
-        int[] trackCount = new int[trackCap];
-        int[] trackSource = new int[trackCap];
-        bool[] trackActive = new bool[trackCap];
-        int onTrack = 0;
-
-        int maxSteps = dotLen * 4;
-        int noProgressCount = 0;
-
-        for (int step = 0; step < maxSteps; step++)
-        {
-            bool anyDots = false;
-            for (int c = 0; c < numCols; c++)
-                if (dotCount[c] > 0) { anyDots = true; break; }
-            if (!anyDots) return true;
-
-            // Each track container collects one matching bottom dot
-            bool anyProgress = false;
-            for (int t = 0; t < trackCap; t++)
-            {
-                if (!trackActive[t]) continue;
-                for (int c = 0; c < numCols; c++)
-                {
-                    if (dotCount[c] <= 0) continue;
-                    int bottomIdx = c * bal.MaxDotsPerColumn + dotCount[c] - 1;
-                    if (dotColor[bottomIdx] == trackColor[t])
-                    {
-                        dotCount[c]--;
-                        trackCount[t]--;
-                        anyProgress = true;
-                        break;
-                    }
-                }
-
-                if (trackCount[t] <= 0)
-                {
-                    trackActive[t] = false;
-                    onTrack--;
-                    anyProgress = true;
-                }
-            }
-
-            // Fill track: prefer matching, then non-matching to unblock
-            while (onTrack < trackCap)
-            {
-                int bestStack = -1;
-                int bestScore = -1;
-                for (int s = 0; s < numStacks; s++)
-                {
-                    if (stackSize[s] <= 0) continue;
-                    int topIdx = s * bal.MaxContainersPerStack + stackSize[s] - 1;
-                    int color = stackColor[topIdx];
-
-                    bool dup = false;
-                    for (int t = 0; t < trackCap; t++)
-                    {
-                        if (trackActive[t] && trackColor[t] == color) { dup = true; break; }
-                    }
-                    if (dup) continue;
-
-                    int matchCount = 0;
-                    for (int c = 0; c < numCols; c++)
-                    {
-                        if (dotCount[c] <= 0) continue;
-                        int bottomIdx = c * bal.MaxDotsPerColumn + dotCount[c] - 1;
-                        if (dotColor[bottomIdx] == color) matchCount++;
-                    }
-                    // Score: matching > non-matching, more matches > fewer
-                    int score = matchCount > 0 ? 1000 + matchCount : stackSize[s];
-                    if (score > bestScore)
-                    {
-                        bestScore = score;
-                        bestStack = s;
-                    }
-                }
-
-                if (bestStack < 0) break; // no matching stack
-
-                // Add to track
-                int sIdx = bestStack * bal.MaxContainersPerStack + stackSize[bestStack] - 1;
-                stackSize[bestStack]--;
-                for (int t = 0; t < trackCap; t++)
-                {
-                    if (!trackActive[t])
-                    {
-                        trackColor[t] = stackColor[sIdx];
-                        trackCount[t] = stackCount[sIdx];
-                        trackSource[t] = bestStack;
-                        trackActive[t] = true;
-                        onTrack++;
-                        anyProgress = true;
-                        break;
-                    }
-                }
-            }
-
-            if (anyProgress)
-                noProgressCount = 0;
-            else
-                noProgressCount++;
-
-            // If no progress for a while, level is stuck
-            if (noProgressCount > 100) return false;
-        }
-
-        for (int c = 0; c < numCols; c++)
-            if (dotCount[c] > 0) return false;
-        return true;
-    }
-
-    /// <summary>
-    /// Swaps the top container of some stacks to a color that doesn't match
-    /// any exposed bottom dot. The number of stacks forced to mismatch is
-    /// determined by bal.GuaranteedMatchFraction.
-    /// </summary>
-    static void applyMixedStacks(GameData gd, Balance bal)
-    {
-        if (bal.GuaranteedMatchFraction >= 1.0f) return;
-
-        int numStacks = bal.NumContainerStacks;
-        int requiredMatches = Mathf.CeilToInt(numStacks * bal.GuaranteedMatchFraction);
-        int mismatchCount = numStacks - requiredMatches;
-        if (mismatchCount <= 0) return;
-
-        // Find exposed bottom dot colors (bottom of each column = highest index)
-        Span<int> exposedColors = stackalloc int[bal.NumDotColumns];
-        for (int c = 0; c < bal.NumDotColumns; c++)
-        {
-            int bottomIdx = c * bal.MaxDotsPerColumn + gd.DotColumnCount[c] - 1;
-            exposedColors[c] = gd.DotColor[bottomIdx];
-        }
-
-        // Find stack top colors (top = last pushed = StackSize-1)
-        Span<int> stackTopIdx = stackalloc int[numStacks];
-        for (int s = 0; s < numStacks; s++)
-            stackTopIdx[s] = s * bal.MaxContainersPerStack + gd.StackSize[s] - 1;
-
-        // Collect colors NOT exposed at any bottom dot
-        Span<int> mismatchColors = stackalloc int[bal.NumActiveColors];
-        int mismatchColorCount = 0;
-        for (int i = 0; i < bal.NumActiveColors; i++)
-        {
-            int color = bal.ActiveColorMap[i];
-            bool exposed = false;
-            for (int c = 0; c < bal.NumDotColumns; c++)
-            {
-                if (exposedColors[c] == color) { exposed = true; break; }
-            }
-            if (!exposed)
-                mismatchColors[mismatchColorCount++] = color;
-        }
-
-        // If no mismatch colors available (all colors are exposed), nothing to do
-        if (mismatchColorCount == 0) return;
-
-        // Shuffle stack indices to randomize which stacks get mismatched
-        Span<int> stackOrder = stackalloc int[numStacks];
-        for (int i = 0; i < numStacks; i++) stackOrder[i] = i;
-        for (int i = numStacks - 1; i > 0; i--)
-        {
-            int j = Random.Range(0, i + 1);
-            int tmp = stackOrder[i];
-            stackOrder[i] = stackOrder[j];
-            stackOrder[j] = tmp;
-        }
-
-        // Apply mismatches to the first mismatchCount stacks in shuffled order
-        int applied = 0;
-        for (int si = 0; si < numStacks && applied < mismatchCount; si++)
-        {
-            int s = stackOrder[si];
-            if (gd.StackSize[s] <= 0) continue;
-
-            int idx = stackTopIdx[s];
-            int currentColor = gd.StackContainerColor[idx];
-
-            // Only mismatch if currently matching — preserve already-mismatched stacks
-            bool currentlyMatches = false;
-            for (int c = 0; c < bal.NumDotColumns; c++)
-            {
-                if (exposedColors[c] == currentColor) { currentlyMatches = true; break; }
-            }
-            if (!currentlyMatches) { applied++; continue; } // already mismatched
-
-            // Swap to a random mismatch color
-            gd.StackContainerColor[idx] = mismatchColors[Random.Range(0, mismatchColorCount)];
-            applied++;
         }
     }
 
