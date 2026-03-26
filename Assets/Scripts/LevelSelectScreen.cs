@@ -243,10 +243,8 @@ public class LevelSelectScreen : MonoBehaviour
         int levelNum = index + 1;
 
         GameObject cell = new GameObject($"LevelCell_{levelNum}");
+        RectTransform rt = cell.AddComponent<RectTransform>();
         cell.transform.SetParent(m_contentRT, false);
-
-        // Manual positioning — anchor top-left, set size and position
-        RectTransform rt = cell.GetComponent<RectTransform>();
         rt.anchorMin = new Vector2(0f, 1f);
         rt.anchorMax = new Vector2(0f, 1f);
         rt.pivot     = new Vector2(0f, 1f);
@@ -319,8 +317,12 @@ public class LevelSelectScreen : MonoBehaviour
             starImages[s] = starImg;
         }
 
-        // Position based on grid index
-        positionCell(index);
+        // Position based on grid index (use local rt, m_cellRTs not assigned yet)
+        int row = index / COLS;
+        int col = index % COLS;
+        rt.anchoredPosition = new Vector2(
+            PAD_LEFT + col * (CELL_W + SPACE_X),
+            -(PAD_TOP + row * m_rowHeight));
         cell.SetActive(false);
 
         cells[index] = cell;
