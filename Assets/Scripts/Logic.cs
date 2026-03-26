@@ -126,9 +126,6 @@ public static class Logic
         gd.LoseTimer = 0f;
         gd.ContinuesUsedThisLevel = 0;
 
-        // Deterministic seed so the same level always generates the same layout
-        Random.InitState((int)((uint)gd.CurrentLevel * 2654435761u));
-
         // Level is solvable by construction — no retry needed
         generateLevel(gd, bal);
     }
@@ -144,17 +141,20 @@ public static class Logic
         // 1. Layer colors — shuffle within each round of numColors
         int[] layerColor = new int[totalContainers];
         int[] roundColors = new int[numColors];
+        // Shuffle colors once, reuse for all rounds.
+        // Same permutation per round ensures same-color containers stay
+        // on the same stack, preventing dup-color conflicts on the track.
+        for (int c = 0; c < numColors; c++)
+            roundColors[c] = bal.ActiveColorMap[c];
+        for (int i = numColors - 1; i > 0; i--)
+        {
+            int j = Random.Range(0, i + 1);
+            int tmp = roundColors[i];
+            roundColors[i] = roundColors[j];
+            roundColors[j] = tmp;
+        }
         for (int round = 0; round < numStacks; round++)
         {
-            for (int c = 0; c < numColors; c++)
-                roundColors[c] = bal.ActiveColorMap[c];
-            for (int i = numColors - 1; i > 0; i--)
-            {
-                int j = Random.Range(0, i + 1);
-                int tmp = roundColors[i];
-                roundColors[i] = roundColors[j];
-                roundColors[j] = tmp;
-            }
             for (int c = 0; c < numColors; c++)
                 layerColor[round * numColors + c] = roundColors[c];
         }
@@ -215,8 +215,14 @@ public static class Logic
                     }
                 }
             }
+            // Reconcile container count with actual dots placed
+            int actualPlaced = 0;
             for (int c = 0; c < numCols; c++)
+            {
+                actualPlaced += layerSplit[layer * numCols + c];
                 colTotal[c] += layerSplit[layer * numCols + c];
+            }
+            containerCounts[layer] = actualPlaced;
         }
 
         // 4. Build dot columns (d=0 is top/last collected, d=count-1 is bottom/first collected)

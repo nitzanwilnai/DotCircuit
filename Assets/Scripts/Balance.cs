@@ -116,6 +116,10 @@ public class Balance
     // Per-level init
     public static void InitLevel(Balance bal, int level)
     {
+        // Deterministic seed so the same level always generates the same layout
+        // Placed here (before color shuffle) so InitLevel + StartGame are both deterministic
+        UnityEngine.Random.InitState((int)((uint)level * 2654435761u));
+
         bal.NumActiveColors = GetNumActiveColors(level);
         bal.NumDotColumns = GetNumDotColumns(level);
         bal.DotsPerColumn = bal.NumActiveColors * 10 * 3 / bal.NumDotColumns;
