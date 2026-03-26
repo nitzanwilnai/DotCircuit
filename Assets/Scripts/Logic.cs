@@ -32,7 +32,9 @@ public static class Logic
     /// </summary>
     public static bool UseWildcard(GameData gd, Balance bal)
     {
-        if (gd.OnTrackCount >= gd.TrackCapacity) return false;
+        // If track is full, eject the oldest container to make room
+        if (gd.OnTrackCount >= gd.TrackCapacity)
+            UseBumper(gd, bal);
 
         for (int i = 0; i < bal.MaxContainersTotal; i++)
         {
