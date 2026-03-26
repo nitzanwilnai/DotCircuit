@@ -298,16 +298,7 @@ public static class MainMenuScreenBuilder
         contentRT.offsetMin = new Vector2(0f, 0f);
         contentRT.offsetMax = new Vector2(0f, 0f);
 
-        GridLayoutGroup glg = content.AddComponent<GridLayoutGroup>();
-        glg.constraint      = GridLayoutGroup.Constraint.FixedColumnCount;
-        glg.constraintCount = 5;
-        glg.cellSize        = new Vector2(166f, 160f);
-        glg.spacing         = new Vector2(22f, 22f);
-        glg.padding         = new RectOffset(55, 55, 16, 32);
-        glg.childAlignment  = TextAnchor.UpperLeft;
-
-        ContentSizeFitter csf = content.AddComponent<ContentSizeFitter>();
-        csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        // No LayoutGroup — LevelSelectScreen positions cells manually for virtualization
 
         ScrollRect sr = scrollView.AddComponent<ScrollRect>();
         sr.content    = contentRT;

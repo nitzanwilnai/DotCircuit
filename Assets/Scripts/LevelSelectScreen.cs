@@ -5,19 +5,21 @@ using TMPro;
 /// <summary>
 /// DOD pattern: pure visual layer for the level select screen.
 /// Dynamically populates a scrollable grid of level cells from MetaData.
-/// Only cells visible in the scroll viewport are active (virtualized).
+/// Cells are manually positioned (no LayoutGroup) so virtualization works —
+/// only visible cells are active, inactive cells don't affect layout.
 /// </summary>
 public class LevelSelectScreen : MonoBehaviour
 {
     // ── Cached UI references ──────────────────────────────────────────────────
     TMP_Text   m_goldText;
     Button     m_navHomeButton;
-    Transform  m_gridContent;
+    RectTransform m_contentRT;
     ScrollRect m_scrollRect;
     RectTransform m_viewportRT;
 
-    // ── Cell pool (dynamically sized) ─────────────────────────────────────────
+    // ── Cell pool ─────────────────────────────────────────────────────────────
     GameObject[] m_levelCells;
+    RectTransform[] m_cellRTs;
     TMP_Text[]   m_levelNumbers;
     Image[][]    m_cellStars;
     GameObject[] m_lockIcons;
@@ -25,12 +27,16 @@ public class LevelSelectScreen : MonoBehaviour
     int          m_cellCount;
     int          m_numLevels;
 
-    // ── Grid layout cache ────────────────────────────────────────────────────
+    // ── Grid layout constants ────────────────────────────────────────────────
     const int   COLS        = 5;
-    const float CELL_HEIGHT = 160f;
-    const float SPACING_Y   = 22f;
+    const float CELL_W      = 166f;
+    const float CELL_H      = 160f;
+    const float SPACE_X     = 22f;
+    const float SPACE_Y     = 22f;
+    const float PAD_LEFT    = 55f;
     const float PAD_TOP     = 16f;
-    float m_rowHeight; // CELL_HEIGHT + SPACING_Y
+    const float PAD_BOTTOM  = 32f;
+    float m_rowHeight;
 
     // ── Sprites ───────────────────────────────────────────────────────────────
     [SerializeField] Sprite m_starFilledSprite;
@@ -50,7 +56,7 @@ public class LevelSelectScreen : MonoBehaviour
     public System.Action          OnNavHome;
     public System.Action<int>     OnLevelSelected;
 
-    // ── Cached metadata for visibility updates ───────────────────────────────
+    // ── Cached metadata ──────────────────────────────────────────────────────
     MetaData m_metaData;
 
     public void Init()
@@ -60,9 +66,15 @@ public class LevelSelectScreen : MonoBehaviour
         m_goldText      = guiRef.GetText("Gold");
         m_navHomeButton = guiRef.GetButton("NavHome");
         m_scrollRect    = GetComponentInChildren<ScrollRect>(true);
-        m_gridContent   = m_scrollRect.content;
+        m_contentRT     = m_scrollRect.content;
         m_viewportRT    = m_scrollRect.GetComponent<RectTransform>();
-        m_rowHeight     = CELL_HEIGHT + SPACING_Y;
+        m_rowHeight     = CELL_H + SPACE_Y;
+
+        // Remove any LayoutGroup/ContentSizeFitter — we position manually
+        var glg = m_contentRT.GetComponent<GridLayoutGroup>();
+        if (glg != null) Object.Destroy(glg);
+        var csf = m_contentRT.GetComponent<ContentSizeFitter>();
+        if (csf != null) Object.Destroy(csf);
 
         m_navHomeButton.onClick.AddListener(() => OnNavHome?.Invoke());
         m_scrollRect.onValueChanged.AddListener(onScroll);
@@ -78,18 +90,14 @@ public class LevelSelectScreen : MonoBehaviour
 
         ensureCells(numLevels);
 
-        // Start all cells inactive — updateVisibility will activate the right ones
+        // Set content height for full grid
+        int totalRows = (numLevels + COLS - 1) / COLS;
+        float contentHeight = PAD_TOP + totalRows * m_rowHeight - SPACE_Y + PAD_BOTTOM;
+        m_contentRT.sizeDelta = new Vector2(m_contentRT.sizeDelta.x, contentHeight);
+
+        // Start all inactive
         for (int i = 0; i < m_cellCount; i++)
             m_levelCells[i].SetActive(false);
-
-        // Disable ContentSizeFitter and set content height manually
-        // (ContentSizeFitter only measures active children, breaks virtualization)
-        var csf = m_gridContent.GetComponent<ContentSizeFitter>();
-        if (csf != null) csf.enabled = false;
-        int totalRows = (numLevels + COLS - 1) / COLS;
-        float contentHeight = PAD_TOP + totalRows * m_rowHeight - SPACING_Y + 32f; // 32 = bottom padding
-        var contentRT = (RectTransform)m_gridContent;
-        contentRT.sizeDelta = new Vector2(contentRT.sizeDelta.x, contentHeight);
 
         gameObject.SetActive(true);
 
@@ -107,6 +115,18 @@ public class LevelSelectScreen : MonoBehaviour
     }
 
     // ─────────────────────────────────────────────────────────────────────────
+    // Manual cell positioning (row/col from index)
+    // ─────────────────────────────────────────────────────────────────────────
+    void positionCell(int index)
+    {
+        int row = index / COLS;
+        int col = index % COLS;
+        float x = PAD_LEFT + col * (CELL_W + SPACE_X);
+        float y = -(PAD_TOP + row * m_rowHeight);
+        m_cellRTs[index].anchoredPosition = new Vector2(x, y);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
     // Scroll virtualization
     // ─────────────────────────────────────────────────────────────────────────
     void onScroll(Vector2 _)
@@ -118,25 +138,23 @@ public class LevelSelectScreen : MonoBehaviour
     {
         if (m_levelCells == null || m_numLevels == 0) return;
 
-        // Content top is at localPosition.y (positive = scrolled down)
-        float contentY = ((RectTransform)m_gridContent).anchoredPosition.y;
+        float contentY = m_contentRT.anchoredPosition.y;
         float viewHeight = m_viewportRT.rect.height;
 
-        // Visible Y range in content space (0 = top of content, positive = downward)
-        float visibleTop = contentY - m_rowHeight; // one row buffer above
-        float visibleBottom = contentY + viewHeight + m_rowHeight; // one row buffer below
+        // Visible range in content space
+        float visibleTop = contentY - m_rowHeight;
+        float visibleBottom = contentY + viewHeight + m_rowHeight;
 
         int totalRows = (m_numLevels + COLS - 1) / COLS;
+        int firstRow = Mathf.Max(0, Mathf.FloorToInt((visibleTop - PAD_TOP) / m_rowHeight));
+        int lastRow  = Mathf.Min(totalRows - 1, Mathf.FloorToInt((visibleBottom - PAD_TOP) / m_rowHeight));
 
-        int firstVisibleRow = Mathf.Max(0, Mathf.FloorToInt((visibleTop - PAD_TOP) / m_rowHeight));
-        int lastVisibleRow  = Mathf.Min(totalRows - 1, Mathf.FloorToInt((visibleBottom - PAD_TOP) / m_rowHeight));
-
-        int firstVisibleCell = firstVisibleRow * COLS;
-        int lastVisibleCell  = Mathf.Min(m_numLevels - 1, (lastVisibleRow + 1) * COLS - 1);
+        int firstCell = firstRow * COLS;
+        int lastCell  = Mathf.Min(m_numLevels - 1, (lastRow + 1) * COLS - 1);
 
         for (int i = 0; i < m_numLevels; i++)
         {
-            bool shouldBeVisible = i >= firstVisibleCell && i <= lastVisibleCell;
+            bool shouldBeVisible = i >= firstCell && i <= lastCell;
             bool isActive = m_levelCells[i].activeSelf;
 
             if (shouldBeVisible && !isActive)
@@ -192,6 +210,7 @@ public class LevelSelectScreen : MonoBehaviour
         m_cellCount = needed;
 
         var newCells   = new GameObject[needed];
+        var newRTs     = new RectTransform[needed];
         var newNums    = new TMP_Text[needed];
         var newStars   = new Image[needed][];
         var newLocks   = new GameObject[needed];
@@ -200,6 +219,7 @@ public class LevelSelectScreen : MonoBehaviour
         if (m_levelCells != null)
         {
             System.Array.Copy(m_levelCells,   newCells, oldCount);
+            System.Array.Copy(m_cellRTs,      newRTs,   oldCount);
             System.Array.Copy(m_levelNumbers, newNums,  oldCount);
             System.Array.Copy(m_cellStars,    newStars, oldCount);
             System.Array.Copy(m_lockIcons,    newLocks, oldCount);
@@ -207,22 +227,31 @@ public class LevelSelectScreen : MonoBehaviour
         }
 
         for (int i = oldCount; i < needed; i++)
-            createCell(i, newCells, newNums, newStars, newLocks, newBgs);
+            createCell(i, newCells, newRTs, newNums, newStars, newLocks, newBgs);
 
         m_levelCells   = newCells;
+        m_cellRTs      = newRTs;
         m_levelNumbers = newNums;
         m_cellStars    = newStars;
         m_lockIcons    = newLocks;
         m_cellBgs      = newBgs;
     }
 
-    void createCell(int index, GameObject[] cells, TMP_Text[] nums,
+    void createCell(int index, GameObject[] cells, RectTransform[] rts, TMP_Text[] nums,
         Image[][] stars, GameObject[] locks, Image[] bgs)
     {
         int levelNum = index + 1;
 
         GameObject cell = new GameObject($"LevelCell_{levelNum}");
-        cell.transform.SetParent(m_gridContent, false);
+        cell.transform.SetParent(m_contentRT, false);
+
+        // Manual positioning — anchor top-left, set size and position
+        RectTransform rt = cell.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(0f, 1f);
+        rt.anchorMax = new Vector2(0f, 1f);
+        rt.pivot     = new Vector2(0f, 1f);
+        rt.sizeDelta = new Vector2(CELL_W, CELL_H);
+
         Image cellBg = cell.AddComponent<Image>();
         cellBg.sprite = m_cellNormalSprite;
         cellBg.color  = Color.white;
@@ -290,9 +319,12 @@ public class LevelSelectScreen : MonoBehaviour
             starImages[s] = starImg;
         }
 
+        // Position based on grid index
+        positionCell(index);
         cell.SetActive(false);
 
         cells[index] = cell;
+        rts[index]   = rt;
         nums[index]  = numText;
         stars[index] = starImages;
         locks[index] = lockGO;
