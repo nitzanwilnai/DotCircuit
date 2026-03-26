@@ -33,10 +33,10 @@ public class LevelSelectScreen : MonoBehaviour
     const float CELL_H      = 160f;
     const float SPACE_X     = 22f;
     const float SPACE_Y     = 22f;
-    const float PAD_LEFT    = 55f;
     const float PAD_TOP     = 16f;
     const float PAD_BOTTOM  = 32f;
     float m_rowHeight;
+    float m_padLeft; // calculated at runtime to center the grid
 
     // ── Sprites ───────────────────────────────────────────────────────────────
     [SerializeField] Sprite m_starFilledSprite;
@@ -90,14 +90,28 @@ public class LevelSelectScreen : MonoBehaviour
 
         ensureCells(numLevels);
 
+        // Calculate left padding to center the grid horizontally
+        float gridWidth = COLS * CELL_W + (COLS - 1) * SPACE_X;
+        float viewportWidth = m_viewportRT.rect.width;
+        if (viewportWidth <= 0) viewportWidth = 1080f; // fallback before layout
+        m_padLeft = (viewportWidth - gridWidth) / 2f;
+        if (m_padLeft < 0) m_padLeft = 0;
+
         // Set content height for full grid
         int totalRows = (numLevels + COLS - 1) / COLS;
         float contentHeight = PAD_TOP + totalRows * m_rowHeight - SPACE_Y + PAD_BOTTOM;
         m_contentRT.sizeDelta = new Vector2(m_contentRT.sizeDelta.x, contentHeight);
 
-        // Start all inactive
+        // Reposition all cells with new padding and start all inactive
         for (int i = 0; i < m_cellCount; i++)
+        {
+            int row = i / COLS;
+            int col = i % COLS;
+            m_cellRTs[i].anchoredPosition = new Vector2(
+                m_padLeft + col * (CELL_W + SPACE_X),
+                -(PAD_TOP + row * m_rowHeight));
             m_levelCells[i].SetActive(false);
+        }
 
         gameObject.SetActive(true);
 
@@ -321,7 +335,7 @@ public class LevelSelectScreen : MonoBehaviour
         int row = index / COLS;
         int col = index % COLS;
         rt.anchoredPosition = new Vector2(
-            PAD_LEFT + col * (CELL_W + SPACE_X),
+            m_padLeft + col * (CELL_W + SPACE_X),
             -(PAD_TOP + row * m_rowHeight));
         cell.SetActive(false);
 

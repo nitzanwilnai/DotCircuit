@@ -286,6 +286,9 @@ public static class MainMenuScreenBuilder
         scrollRT.anchorMax = new Vector2(1f, 1f);
         scrollRT.offsetMin = new Vector2(0f, 32f);
         scrollRT.offsetMax = new Vector2(0f, -200f);
+        // Image required for ScrollRect to receive drag events between cells
+        Image scrollBg = scrollView.AddComponent<Image>();
+        scrollBg.color = new Color(0, 0, 0, 0.004f); // near-invisible but raycast-able
         scrollView.AddComponent<RectMask2D>();
 
         // Content (grid inside scroll)
