@@ -27,7 +27,7 @@ public static class Logic
 
     /// <summary>
     /// Wildcard: deploy a special container that matches any color.
-    /// Count = Balance.ContainerCount. Color = WILDCARD_COLOR (-1).
+    /// Count = Balance.ContainerCountMax. Color = WILDCARD_COLOR (-1).
     /// Returns true if there was room on the track.
     /// </summary>
     public static bool UseWildcard(GameData gd, Balance bal)
@@ -38,12 +38,14 @@ public static class Logic
         {
             if (gd.TrackContainerActive[i]) continue;
             gd.TrackContainerColor[i] = WILDCARD_COLOR;
-            gd.TrackContainerCount[i] = bal.ContainerCount;
+            gd.TrackContainerCount[i] = bal.ContainerCountMax;
+            gd.TrackContainerOriginalCount[i] = bal.ContainerCountMax;
             gd.TrackContainerProgress[i] = bal.ContainerEntryProgress;
             gd.TrackContainerPrevProgress[i] = bal.ContainerEntryProgress;
             gd.TrackContainerActive[i] = true;
             gd.TrackContainerCollecting[i] = false;
             gd.TrackContainerBlocked[i] = false;
+            gd.TrackContainerSourceStack[i] = -1; // wildcard has no source stack
             gd.OnTrackCount++;
             return true;
         }
@@ -127,8 +129,15 @@ public static class Logic
         gd.LoseTimer = 0f;
         gd.ContinuesUsedThisLevel = 0;
 
-        // Level is solvable by construction — no retry needed
+        // Generate and validate solvability — retry with seed offset if needed
         generateLevel(gd, bal);
+        int attempts = 0;
+        while (!IsSolvable(gd, bal) && attempts < 500)
+        {
+            attempts++;
+            Random.InitState((int)((uint)(gd.CurrentLevel * 50 + attempts) * 2654435761u));
+            generateLevel(gd, bal);
+        }
     }
 
     static void generateLevel(GameData gd, Balance bal)
@@ -511,9 +520,9 @@ public static class Logic
             if (!gd.TrackContainerActive[i]) continue;
             if (gd.TrackContainerCount[i] > 0) continue;
 
-            // Recycle: push container back onto its source stack
+            // Recycle: push container back onto its source stack (skip wildcards/powerups)
             int s = gd.TrackContainerSourceStack[i];
-            if (gd.StackSize[s] < bal.MaxContainersPerStack)
+            if (s >= 0 && gd.StackSize[s] < bal.MaxContainersPerStack)
             {
                 int idx = s * bal.MaxContainersPerStack + gd.StackSize[s];
                 gd.StackContainerColor[idx] = gd.TrackContainerColor[i];
@@ -597,5 +606,141 @@ public static class Logic
         gd.LoseTimer = 0f;
 
         return GAME_STATE.PLAYING;
+    }
+
+    /// <summary>
+    /// Abstract solvability check. No physics — each step all track containers
+    /// collect one matching bottom dot. Matching-only, dup-color aware.
+    /// </summary>
+    public static bool IsSolvable(GameData gd, Balance bal)
+    {
+        int numCols = bal.NumDotColumns;
+        int numStacks = bal.NumContainerStacks;
+        int trackCap = bal.TrackStartCapacity;
+
+        int[] dotCount = new int[numCols];
+        System.Array.Copy(gd.DotColumnCount, dotCount, numCols);
+        int dotLen = Balance.MaxDotColumns * bal.MaxDotsPerColumn;
+        int[] dotColor = new int[dotLen];
+        System.Array.Copy(gd.DotColor, dotColor, dotLen);
+
+        int stackLen = numStacks * bal.MaxContainersPerStack;
+        int[] stackSize = new int[numStacks];
+        int[] stackColor = new int[stackLen];
+        int[] stackCount = new int[stackLen];
+        System.Array.Copy(gd.StackSize, stackSize, numStacks);
+        System.Array.Copy(gd.StackContainerColor, stackColor, stackLen);
+        System.Array.Copy(gd.StackContainerCount, stackCount, stackLen);
+
+        int[] trackColor = new int[trackCap];
+        int[] trackCount = new int[trackCap];
+        int[] trackSource = new int[trackCap];
+        bool[] trackActive = new bool[trackCap];
+        int onTrack = 0;
+
+        int totalDots = 0;
+        for (int c = 0; c < numCols; c++) totalDots += dotCount[c];
+
+        int maxSteps = totalDots * 4 + 100;
+        int noProgressCount = 0;
+
+        for (int step = 0; step < maxSteps; step++)
+        {
+            bool anyDots = false;
+            for (int c = 0; c < numCols; c++)
+                if (dotCount[c] > 0) { anyDots = true; break; }
+            if (!anyDots) return true;
+
+            bool anyProgress = false;
+            for (int t = 0; t < trackCap; t++)
+            {
+                if (!trackActive[t] || trackCount[t] <= 0) continue;
+                for (int c = 0; c < numCols; c++)
+                {
+                    if (dotCount[c] <= 0) continue;
+                    int bottomIdx = c * bal.MaxDotsPerColumn + dotCount[c] - 1;
+                    if (dotColor[bottomIdx] == trackColor[t])
+                    {
+                        dotCount[c]--;
+                        trackCount[t]--;
+                        anyProgress = true;
+                        break;
+                    }
+                }
+            }
+
+            for (int t = 0; t < trackCap; t++)
+            {
+                if (trackActive[t] && trackCount[t] <= 0)
+                {
+                    trackActive[t] = false;
+                    onTrack--;
+                    anyProgress = true;
+                }
+            }
+
+            while (onTrack < trackCap)
+            {
+                int bestStack = -1;
+                int bestScore = -1;
+
+                for (int s = 0; s < numStacks; s++)
+                {
+                    if (stackSize[s] <= 0) continue;
+                    int topIdx = s * bal.MaxContainersPerStack + stackSize[s] - 1;
+                    int color = stackColor[topIdx];
+
+                    bool dup = false;
+                    for (int t = 0; t < trackCap; t++)
+                    {
+                        if (trackActive[t] && trackColor[t] == color)
+                        { dup = true; break; }
+                    }
+                    if (dup) continue;
+
+                    int matchCount = 0;
+                    for (int c = 0; c < numCols; c++)
+                    {
+                        if (dotCount[c] <= 0) continue;
+                        int bottomIdx = c * bal.MaxDotsPerColumn + dotCount[c] - 1;
+                        if (dotColor[bottomIdx] == color) matchCount++;
+                    }
+
+                    // Prefer matching (1000+), fallback to non-matching (stackSize)
+                    int score = matchCount > 0 ? 1000 + matchCount : stackSize[s];
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        bestStack = s;
+                    }
+                }
+
+                if (bestStack < 0) break;
+
+                int sIdx = bestStack * bal.MaxContainersPerStack + stackSize[bestStack] - 1;
+                stackSize[bestStack]--;
+                for (int t = 0; t < trackCap; t++)
+                {
+                    if (!trackActive[t])
+                    {
+                        trackColor[t] = stackColor[sIdx];
+                        trackCount[t] = stackCount[sIdx];
+                        trackSource[t] = bestStack;
+                        trackActive[t] = true;
+                        onTrack++;
+                        anyProgress = true;
+                        break;
+                    }
+                }
+            }
+
+            if (anyProgress) noProgressCount = 0;
+            else noProgressCount++;
+            if (noProgressCount > 200) return false;
+        }
+
+        for (int c = 0; c < numCols; c++)
+            if (dotCount[c] > 0) return false;
+        return true;
     }
 }
