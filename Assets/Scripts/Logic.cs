@@ -126,6 +126,9 @@ public static class Logic
         gd.LoseTimer = 0f;
         gd.ContinuesUsedThisLevel = 0;
 
+        // Deterministic seed so the same level always generates the same layout
+        Random.InitState((int)((uint)gd.CurrentLevel * 2654435761u));
+
         // Level is solvable by construction — no retry needed
         generateLevel(gd, bal);
     }
