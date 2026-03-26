@@ -510,7 +510,7 @@ public class Game : Singleton<Game>
             m_settingsScreen.OnMusicChanged   = (on) => { m_metaData.MusicEnabled = on; saveMetaData(); };
             m_settingsScreen.OnHapticsChanged = (on) => { m_metaData.HapticsEnabled = on; saveMetaData(); };
             m_settingsScreen.OnNotifChanged   = (on) => { m_metaData.NotifEnabled = on; saveMetaData(); };
-            m_settingsScreen.OnPrivacyPolicy  = () => Application.OpenURL("https://dotdrop.game/privacy");
+            m_settingsScreen.OnPrivacyPolicy  = () => Application.OpenURL("https://nitzanwilnai.github.io/DotCircuit/privacy.html");
             m_settingsScreen.OnTerms          = () => Application.OpenURL("https://dotdrop.game/terms");
         }
         else
