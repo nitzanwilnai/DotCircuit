@@ -258,16 +258,26 @@ public static class Logic
             gd.TrackContainerBlocked[i] = false;
         }
 
-        // 5. Assign containers to stacks — deterministic round-robin
-        //    Each round has numCols containers (one per stack).
-        //    Push lowest layer first so highest layers end on top.
-        //    Play order: pop all 3 stacks each round, top round first.
+        // 5. Assign containers to stacks — shuffled color-to-stack mapping.
+        //    Same color always goes to the same stack (prevents dup-color on track),
+        //    but which stack each color gets is randomized per level.
+        int[] colorStack = new int[numColors];
+        for (int i = 0; i < numColors; i++)
+            colorStack[i] = i % numStacks;
+        for (int i = numColors - 1; i > 0; i--)
+        {
+            int j = Random.Range(0, i + 1);
+            int tmp = colorStack[i];
+            colorStack[i] = colorStack[j];
+            colorStack[j] = tmp;
+        }
+
         for (int s = 0; s < numStacks; s++)
             gd.StackSize[s] = 0;
 
         for (int layer = 0; layer < totalContainers; layer++)
         {
-            int s = layer % numStacks;
+            int s = colorStack[layer % numColors];
             int idx = s * bal.MaxContainersPerStack + gd.StackSize[s];
             gd.StackContainerColor[idx] = layerColor[layer];
             gd.StackContainerCount[idx] = containerCounts[layer];
