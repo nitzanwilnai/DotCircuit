@@ -29,7 +29,9 @@ public class Balance
     public float CollectInterval = 0.06f;
     public float ContainerPadding = 0.3f;
     public float WinDelay = 1f;
-    public int ContainerCount = 10;
+    public int ContainerCountMin = 8;
+    public int ContainerCountMax = 20;
+    public float ContainerSplitChance = 0f; // 0.0-1.0, chance a container splits into 2
     public int ContinueGoldCost = 50;
     public int MaxContinuesPerLevel = 3;
 
@@ -125,6 +127,7 @@ public class Balance
         bal.DotsPerColumn = bal.NumActiveColors * 10 * 3 / bal.NumDotColumns;
         bal.ContainersPerStack = bal.NumActiveColors;
         bal.DotSize = bal.NumDotColumns <= 3 ? 0.85f : bal.NumDotColumns == 4 ? 0.65f : 0.50f;
+        GetContainerRange(level, out bal.ContainerCountMin, out bal.ContainerCountMax, out bal.ContainerSplitChance);
         RecalcColumns(bal);
 
         // Pick a random subset of colors from all 6, shuffled
@@ -150,6 +153,26 @@ public class Balance
             case 21: case 23: case 26: case 27: case 30: return 4;
             case 24: case 28: return 5;
             default: return 3;
+        }
+    }
+
+    public static void GetContainerRange(int level, out int min, out int max, out float splitChance)
+    {
+        if (level <= 5)       { min = 15; max = 30; splitChance = 0.0f; } // easy: big containers
+        else if (level <= 10) { min = 12; max = 25; splitChance = 0.1f; } // getting harder
+        else if (level <= 18) { min = 10; max = 22; splitChance = 0.2f; } // medium
+        else
+        {
+            // Levels 19-30: varies with the difficulty curve
+            switch (level)
+            {
+                case 19: case 20:           min = 15; max = 30; splitChance = 0.1f; break; // comfort
+                case 22: case 25: case 29:  min = 12; max = 25; splitChance = 0.1f; break; // breather
+                case 21: case 23: case 26:
+                case 27: case 30:           min = 8;  max = 20; splitChance = 0.3f; break; // challenge
+                case 24: case 28:           min = 4;  max = 12; splitChance = 0.5f; break; // spike
+                default:                    min = 10; max = 22; splitChance = 0.2f; break;
+            }
         }
     }
 

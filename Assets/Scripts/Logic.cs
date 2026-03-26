@@ -136,7 +136,6 @@ public static class Logic
         int numColors = bal.NumActiveColors;
         int numCols = bal.NumDotColumns;
         int numStacks = bal.NumContainerStacks;
-        int count = bal.ContainerCount;
         int totalContainers = numStacks * numColors;
 
         // 1. Layer colors — shuffle within each round of numColors
@@ -160,14 +159,13 @@ public static class Logic
                 layerColor[round * numColors + c] = roundColors[c];
         }
 
-        // 2. Randomized dot count per container
+        // 2. Randomized dot count per layer (using per-level min/max range)
         int maxTotalDots = bal.MaxDotsPerColumn * numCols;
         int[] containerCounts = new int[totalContainers];
         int totalDots = 0;
         for (int layer = 0; layer < totalContainers; layer++)
         {
-            int variance = Mathf.Max(1, count * 3 / 10);
-            int cc = count + Random.Range(-variance, variance + 1);
+            int cc = Random.Range(bal.ContainerCountMin, bal.ContainerCountMax + 1);
             cc = Mathf.Max(numCols, cc);
             if (totalDots + cc > maxTotalDots)
                 cc = Mathf.Max(numCols, maxTotalDots - totalDots);
@@ -259,9 +257,10 @@ public static class Logic
             gd.TrackContainerBlocked[i] = false;
         }
 
-        // 5. Assign containers to stacks — shuffled color-to-stack mapping.
+        // 5. Assign containers to stacks with optional splitting.
         //    Same color always goes to the same stack (prevents dup-color on track),
         //    but which stack each color gets is randomized per level.
+        //    Containers may split into 2 smaller ones on the same stack.
         int[] colorStack = new int[numColors];
         for (int i = 0; i < numColors; i++)
             colorStack[i] = i % numStacks;
@@ -279,10 +278,47 @@ public static class Logic
         for (int layer = 0; layer < totalContainers; layer++)
         {
             int s = colorStack[layer % numColors];
-            int idx = s * bal.MaxContainersPerStack + gd.StackSize[s];
-            gd.StackContainerColor[idx] = layerColor[layer];
-            gd.StackContainerCount[idx] = containerCounts[layer];
-            gd.StackSize[s]++;
+            int layerCount = containerCounts[layer];
+            if (layerCount <= 0) continue;
+
+            // Maybe split into 2 containers
+            bool split = layerCount >= 8 && Random.value < bal.ContainerSplitChance;
+            if (split)
+            {
+                // Split into two random-sized pieces (each at least 3)
+                int a = Random.Range(3, layerCount - 2);
+                int b = layerCount - a;
+                // Push smaller first (bottom), larger on top — or random order
+                if (Random.value < 0.5f) { int t = a; a = b; b = t; }
+
+                if (gd.StackSize[s] + 1 < bal.MaxContainersPerStack)
+                {
+                    int idx1 = s * bal.MaxContainersPerStack + gd.StackSize[s];
+                    gd.StackContainerColor[idx1] = layerColor[layer];
+                    gd.StackContainerCount[idx1] = a;
+                    gd.StackSize[s]++;
+
+                    int idx2 = s * bal.MaxContainersPerStack + gd.StackSize[s];
+                    gd.StackContainerColor[idx2] = layerColor[layer];
+                    gd.StackContainerCount[idx2] = b;
+                    gd.StackSize[s]++;
+                }
+                else
+                {
+                    // Not enough room to split — push as one
+                    int idx = s * bal.MaxContainersPerStack + gd.StackSize[s];
+                    gd.StackContainerColor[idx] = layerColor[layer];
+                    gd.StackContainerCount[idx] = layerCount;
+                    gd.StackSize[s]++;
+                }
+            }
+            else
+            {
+                int idx = s * bal.MaxContainersPerStack + gd.StackSize[s];
+                gd.StackContainerColor[idx] = layerColor[layer];
+                gd.StackContainerCount[idx] = layerCount;
+                gd.StackSize[s]++;
+            }
         }
     }
 
