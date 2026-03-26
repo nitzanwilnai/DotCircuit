@@ -93,9 +93,9 @@ public static class Logic
 
     public static void AllocateGameData(GameData gd, Balance bal)
     {
-        gd.DotColumnColor = new int[bal.NumDotColumns];
-        gd.DotColumnCount = new int[bal.NumDotColumns];
-        gd.DotColor = new int[bal.NumDotColumns * bal.MaxDotsPerColumn];
+        gd.DotColumnColor = new int[Balance.MaxDotColumns];
+        gd.DotColumnCount = new int[Balance.MaxDotColumns];
+        gd.DotColor = new int[Balance.MaxDotColumns * bal.MaxDotsPerColumn];
 
         int max = bal.MaxContainersTotal;
         gd.TrackContainerColor = new int[max];
@@ -137,13 +137,14 @@ public static class Logic
     {
         int numColors = bal.NumActiveColors;
         int numCols = bal.NumDotColumns;
+        int numStacks = bal.NumContainerStacks;
         int count = bal.ContainerCount;
-        int totalContainers = numCols * numColors;
+        int totalContainers = numStacks * numColors;
 
         // 1. Layer colors — shuffle within each round of numColors
         int[] layerColor = new int[totalContainers];
         int[] roundColors = new int[numColors];
-        for (int round = 0; round < numCols; round++)
+        for (int round = 0; round < numStacks; round++)
         {
             for (int c = 0; c < numColors; c++)
                 roundColors[c] = bal.ActiveColorMap[c];
@@ -255,12 +256,12 @@ public static class Logic
         //    Each round has numCols containers (one per stack).
         //    Push lowest layer first so highest layers end on top.
         //    Play order: pop all 3 stacks each round, top round first.
-        for (int s = 0; s < numCols; s++)
+        for (int s = 0; s < numStacks; s++)
             gd.StackSize[s] = 0;
 
         for (int layer = 0; layer < totalContainers; layer++)
         {
-            int s = layer % numCols;
+            int s = layer % numStacks;
             int idx = s * bal.MaxContainersPerStack + gd.StackSize[s];
             gd.StackContainerColor[idx] = layerColor[layer];
             gd.StackContainerCount[idx] = containerCounts[layer];

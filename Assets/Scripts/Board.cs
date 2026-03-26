@@ -80,8 +80,8 @@ public class Board : MonoBehaviour
         m_ringSprite = createRingSprite();
         m_rectRingSprite = createRoundedRectRingSprite();
 
-        m_dotColumnSlideY = new float[bal.NumDotColumns];
-        m_prevDotColumnCount = new int[bal.NumDotColumns];
+        m_dotColumnSlideY = new float[Balance.MaxDotColumns];
+        m_prevDotColumnCount = new int[Balance.MaxDotColumns];
 
         createDots(gd, bal);
         createFlyingDots(bal);
@@ -99,10 +99,29 @@ public class Board : MonoBehaviour
         m_capacityText.gameObject.SetActive(true);
 
         // Reset slide offsets
-        for (int c = 0; c < bal.NumDotColumns; c++)
+        for (int c = 0; c < Balance.MaxDotColumns; c++)
         {
             m_dotColumnSlideY[c] = 0f;
-            m_prevDotColumnCount[c] = gd.DotColumnCount[c];
+            if (c < bal.NumDotColumns)
+                m_prevDotColumnCount[c] = gd.DotColumnCount[c];
+            else
+                m_prevDotColumnCount[c] = 0;
+        }
+
+        // Update dot sizes for current level
+        for (int c = 0; c < Balance.MaxDotColumns; c++)
+        {
+            for (int d = 0; d < bal.MaxDotsPerColumn; d++)
+            {
+                int idx = c * bal.MaxDotsPerColumn + d;
+                m_dotObjects[idx].transform.localScale = new Vector3(bal.DotSize, bal.DotSize, 1f);
+            }
+        }
+        // Update bottom ring sizes
+        float ringSize = bal.DotSize + 0.2f;
+        for (int c = 0; c < Balance.MaxDotColumns; c++)
+        {
+            m_bottomDotRings[c].transform.localScale = new Vector3(ringSize, ringSize, 1f);
         }
 
         // Position and activate dots (per-dot colors, up to current level's DotsPerColumn)
@@ -121,6 +140,15 @@ public class Board : MonoBehaviour
                     float y = bal.DotStartY + (count - 1 - d) * bal.DotSpacingY;
                     m_dotObjects[idx].transform.localPosition = new Vector3(x, y, 0);
                 }
+            }
+        }
+        // Deactivate dots for unused columns
+        for (int c = bal.NumDotColumns; c < Balance.MaxDotColumns; c++)
+        {
+            for (int d = 0; d < bal.MaxDotsPerColumn; d++)
+            {
+                int idx = c * bal.MaxDotsPerColumn + d;
+                m_dotObjects[idx].SetActive(false);
             }
         }
 
@@ -283,7 +311,7 @@ public class Board : MonoBehaviour
         {
             int collectedDotIdx = column * bal.MaxDotsPerColumn + gd.DotColumnCount[column] + n;
             int dotColor = 0;
-            if (collectedDotIdx < bal.NumDotColumns * bal.MaxDotsPerColumn)
+            if (collectedDotIdx < Balance.MaxDotColumns * bal.MaxDotsPerColumn)
                 dotColor = gd.DotColor[collectedDotIdx];
 
             for (int i = 0; i < MAX_FLYING_DOTS; i++)
@@ -454,9 +482,9 @@ public class Board : MonoBehaviour
 
     void createDots(GameData gd, Balance bal)
     {
-        int total = bal.NumDotColumns * bal.MaxDotsPerColumn;
+        int total = Balance.MaxDotColumns * bal.MaxDotsPerColumn;
         m_dotObjects = new GameObject[total];
-        for (int c = 0; c < bal.NumDotColumns; c++)
+        for (int c = 0; c < Balance.MaxDotColumns; c++)
         {
             for (int d = 0; d < bal.MaxDotsPerColumn; d++)
             {
@@ -568,8 +596,8 @@ public class Board : MonoBehaviour
     void createBoardExtras(Balance bal)
     {
         // Bottom dot outline rings — white ring at 30% opacity around bottom dot
-        m_bottomDotRings = new GameObject[bal.NumDotColumns];
-        for (int c = 0; c < bal.NumDotColumns; c++)
+        m_bottomDotRings = new GameObject[Balance.MaxDotColumns];
+        for (int c = 0; c < Balance.MaxDotColumns; c++)
         {
             var go = new GameObject("BottomRing_" + c);
             go.transform.SetParent(transform);
@@ -584,8 +612,8 @@ public class Board : MonoBehaviour
         }
 
         // Connector lines — thin dark lines from dot column bottom to track top
-        m_connectorLines = new GameObject[bal.NumDotColumns];
-        for (int c = 0; c < bal.NumDotColumns; c++)
+        m_connectorLines = new GameObject[Balance.MaxDotColumns];
+        for (int c = 0; c < Balance.MaxDotColumns; c++)
         {
             var go = new GameObject("Connector_" + c);
             go.transform.SetParent(transform);

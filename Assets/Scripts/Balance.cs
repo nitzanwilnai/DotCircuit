@@ -4,6 +4,7 @@ using UnityEngine;
 public class Balance
 {
     // Dots
+    public const int MaxDotColumns = 5;
     public int NumDotColumns = 3;
     public int MaxDotsPerColumn = 60;
     public float DotStartY = 3.5f;
@@ -65,8 +66,8 @@ public class Balance
         bal.TrackPerimeter = 2f * straightLen + 2f * curveLen;
         bal.MaxContainersTotal = bal.NumContainerStacks * bal.MaxContainersPerStack;
 
-        // Dot columns evenly spaced within the top straight portion
-        bal.DotColumnX = new float[bal.NumDotColumns];
+        // Dot columns — allocate for max, calculate for default 3
+        bal.DotColumnX = new float[MaxDotColumns];
         float straightLeft = bal.TrackLeft + r;
         float straightRight = bal.TrackRight - r;
         float colSpacing = (straightRight - straightLeft) / (bal.NumDotColumns + 1);
@@ -82,7 +83,7 @@ public class Balance
             bal.StackX[i] = stackStartX + i * (bal.ContainerSize + 0.5f);
 
         // Column progress thresholds on top straight (right-to-left)
-        bal.ColumnTrackProgress = new float[bal.NumDotColumns];
+        bal.ColumnTrackProgress = new float[MaxDotColumns];
         for (int i = 0; i < bal.NumDotColumns; i++)
         {
             float distFromStart = (bal.TrackRight - r) - bal.DotColumnX[i];
@@ -95,12 +96,32 @@ public class Balance
         bal.ContainerEntryProgress = (bottomStart + bottomEnd) / 2f;
     }
 
+    // Recalculate column X positions and track progress for current NumDotColumns
+    public static void RecalcColumns(Balance bal)
+    {
+        float trackHeight = bal.TrackTop - bal.TrackBottom;
+        float r = trackHeight / 2f;
+        float straightLeft = bal.TrackLeft + r;
+        float straightRight = bal.TrackRight - r;
+        float colSpacing = (straightRight - straightLeft) / (bal.NumDotColumns + 1);
+        for (int i = 0; i < bal.NumDotColumns; i++)
+            bal.DotColumnX[i] = straightLeft + colSpacing * (i + 1);
+        for (int i = 0; i < bal.NumDotColumns; i++)
+        {
+            float distFromStart = (bal.TrackRight - r) - bal.DotColumnX[i];
+            bal.ColumnTrackProgress[i] = distFromStart / bal.TrackPerimeter;
+        }
+    }
+
     // Per-level init
     public static void InitLevel(Balance bal, int level)
     {
         bal.NumActiveColors = GetNumActiveColors(level);
-        bal.DotsPerColumn = bal.NumActiveColors * 10;
+        bal.NumDotColumns = GetNumDotColumns(level);
+        bal.DotsPerColumn = bal.NumActiveColors * 10 * 3 / bal.NumDotColumns;
         bal.ContainersPerStack = bal.NumActiveColors;
+        bal.DotSize = bal.NumDotColumns <= 3 ? 0.85f : bal.NumDotColumns == 4 ? 0.65f : 0.50f;
+        RecalcColumns(bal);
 
         // Pick a random subset of colors from all 6, shuffled
         int[] allColors = { 0, 1, 2, 3, 4, 5 };
@@ -116,6 +137,16 @@ public class Balance
         bal.ActiveColorMap = new int[bal.NumActiveColors];
         for (int i = 0; i < bal.NumActiveColors; i++)
             bal.ActiveColorMap[i] = allColors[i];
+    }
+
+    public static int GetNumDotColumns(int level)
+    {
+        switch (level)
+        {
+            case 21: case 23: case 26: case 27: case 30: return 4;
+            case 24: case 28: return 5;
+            default: return 3;
+        }
     }
 
     public static int GetNumActiveColors(int level)
