@@ -127,8 +127,7 @@ public class Balance
     {
         if (level < 10) return 1.0f;   // 1-9: all stacks match
         if (level < 15) return 0.67f;  // 10-14: 2 of 3 match
-        if (level < 20) return 0.33f;  // 15-19: 1 of 3 match
-        return 0.0f;                    // 20+: no guarantee
+        return 0.33f;                   // 15+: 1 of 3 match (at least 1 needed)
     }
 
     public static int GetNumActiveColors(int level)
@@ -140,3 +139,4 @@ public class Balance
         return 6;
     }
 }
+ 

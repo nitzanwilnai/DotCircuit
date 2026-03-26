@@ -3,11 +3,15 @@ using UnityEngine;
 using UnityEditor;
 
 /// <summary>
-/// Automated level tester. Initializes each level and runs Logic.Tick
-/// for up to 1000 frames to check for errors. Does NOT enter Play mode.
+/// Automated level tester v6. Plays matching containers only.
+/// Without recycling, levels should be solvable with this simple strategy.
 /// </summary>
 public static class LevelTester
 {
+    const int TRIALS_PER_LEVEL = 20;
+    const int MAX_FRAMES = 15000;
+    const float DT = 0.016f;
+
     [MenuItem("DOD/Test/Run All Levels")]
     public static void RunAllLevels()
     {
@@ -18,65 +22,103 @@ public static class LevelTester
         Logic.AllocateGameData(gd, bal);
 
         int totalLevels = bal.NumLevels;
-        int passed = 0;
-        int failed = 0;
+        int levelsPassed = 0;
+        int levelsFailed = 0;
 
         for (int level = 1; level <= totalLevels; level++)
         {
-            try
+            int wins = 0;
+            int deadlocks = 0;
+            int timeouts = 0;
+
+            for (int trial = 0; trial < TRIALS_PER_LEVEL; trial++)
             {
-                Balance.InitLevel(bal, level);
-                Logic.StartGame(gd, bal);
-
-                // Simulate: tap stacks to fill track, then tick
-                int maxFrames = 2000;
-                for (int frame = 0; frame < maxFrames; frame++)
+                try
                 {
-                    // Auto-tap: if track has room and stacks have containers, tap
-                    if (gd.OnTrackCount < gd.TrackCapacity)
+                    Balance.InitLevel(bal, level);
+                    Logic.StartGame(gd, bal);
+                    var result = simulate(gd, bal);
+                    switch (result)
                     {
-                        for (int s = 0; s < bal.NumContainerStacks; s++)
-                        {
-                            if (gd.StackSize[s] > 0 && gd.OnTrackCount < gd.TrackCapacity)
-                            {
-                                gd.InputTapStackIndex = s;
-                                break;
-                            }
-                        }
-                    }
-
-                    Logic.Tick(gd, bal, 0.016f); // ~60fps
-
-                    if (gd.GameState == GAME_STATE.WON)
-                    {
-                        Debug.Log($"[LevelTester] Level {level}: WON at frame {frame}");
-                        break;
-                    }
-                    if (gd.GameState == GAME_STATE.LOST)
-                    {
-                        Debug.Log($"[LevelTester] Level {level}: DEADLOCK at frame {frame} " +
-                            $"(track={gd.OnTrackCount}/{gd.TrackCapacity}, " +
-                            $"stacks={gd.StackSize[0]}+{gd.StackSize[1]}+{gd.StackSize[2]})");
-                        break;
-                    }
-
-                    if (frame == maxFrames - 1)
-                    {
-                        Debug.LogWarning($"[LevelTester] Level {level}: TIMEOUT after {maxFrames} frames " +
-                            $"(track={gd.OnTrackCount}/{gd.TrackCapacity}, " +
-                            $"stacks={gd.StackSize[0]}+{gd.StackSize[1]}+{gd.StackSize[2]})");
+                        case SimResult.Won: wins++; break;
+                        case SimResult.Deadlock: deadlocks++; break;
+                        case SimResult.Timeout: timeouts++; break;
                     }
                 }
-                passed++;
+                catch (System.Exception e)
+                {
+                    Debug.LogError($"[LevelTester] Level {level} trial {trial}: EXCEPTION — {e.Message}\n{e.StackTrace}");
+                }
             }
-            catch (System.Exception e)
+
+            string status = wins == TRIALS_PER_LEVEL ? "ALL WON" :
+                            wins == 0 ? "ALL FAILED" :
+                            $"{wins}W/{deadlocks}D/{timeouts}T";
+
+            if (wins == 0)
             {
-                Debug.LogError($"[LevelTester] Level {level}: EXCEPTION — {e.Message}\n{e.StackTrace}");
-                failed++;
+                Debug.LogError($"[LevelTester] Level {level}: NEVER WON ({deadlocks}D/{timeouts}T) over {TRIALS_PER_LEVEL} trials");
+                levelsFailed++;
+            }
+            else if (wins < TRIALS_PER_LEVEL)
+            {
+                Debug.LogWarning($"[LevelTester] Level {level}: {status} over {TRIALS_PER_LEVEL} trials");
+                levelsPassed++;
+            }
+            else
+            {
+                Debug.Log($"[LevelTester] Level {level}: ALL WON over {TRIALS_PER_LEVEL} trials");
+                levelsPassed++;
             }
         }
 
-        Debug.Log($"[LevelTester] Done: {passed} passed, {failed} failed out of {totalLevels} levels");
+        Debug.Log($"[LevelTester] === SUMMARY: {levelsPassed} passed, {levelsFailed} failed out of {totalLevels} levels ===");
+    }
+
+    enum SimResult { Won, Deadlock, Timeout }
+
+    static SimResult simulate(GameData gd, Balance bal)
+    {
+        for (int frame = 0; frame < MAX_FRAMES; frame++)
+        {
+            // Fill track with matching containers
+            if (gd.OnTrackCount < gd.TrackCapacity)
+            {
+                int bestStack = -1;
+                int bestScore = 0;
+
+                for (int s = 0; s < bal.NumContainerStacks; s++)
+                {
+                    if (gd.StackSize[s] <= 0) continue;
+                    int topIdx = s * bal.MaxContainersPerStack + gd.StackSize[s] - 1;
+                    int color = gd.StackContainerColor[topIdx];
+
+                    int matchCount = 0;
+                    for (int c = 0; c < bal.NumDotColumns; c++)
+                    {
+                        if (gd.DotColumnCount[c] <= 0) continue;
+                        int bottomIdx = c * bal.MaxDotsPerColumn + gd.DotColumnCount[c] - 1;
+                        if (gd.DotColor[bottomIdx] == color) matchCount++;
+                    }
+
+                    if (matchCount > bestScore)
+                    {
+                        bestScore = matchCount;
+                        bestStack = s;
+                    }
+                }
+
+                if (bestStack >= 0)
+                    gd.InputTapStackIndex = bestStack;
+            }
+
+            Logic.Tick(gd, bal, DT);
+
+            if (gd.GameState == GAME_STATE.WON) return SimResult.Won;
+            if (gd.GameState == GAME_STATE.LOST) return SimResult.Deadlock;
+        }
+        return SimResult.Timeout;
     }
 }
 #endif
+ 

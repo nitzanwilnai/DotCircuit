@@ -127,27 +127,32 @@ public static class Logic
         gd.LoseTimer = 0f;
         gd.ContinuesUsedThisLevel = 0;
 
+        // Generate level and validate solvability — regenerate up to 50 times
+        generateLevel(gd, bal);
+        applyMixedStacks(gd, bal);
+        int attempts = 0;
+        while (!isSolvable(gd, bal) && attempts < 50)
+        {
+            attempts++;
+            generateLevel(gd, bal);
+            applyMixedStacks(gd, bal);
+        }
+    }
+
+    static void generateLevel(GameData gd, Balance bal)
+    {
         int numColors = bal.NumActiveColors;
         int numCols = bal.NumDotColumns;
         int count = bal.ContainerCount;
         int totalContainers = numCols * numColors;
-        int extrasPerLayer = count - numCols;
-        int extrasPerCol = bal.DotsPerColumn - totalContainers;
 
-        // --- Randomized backward-generated solvable level ---
-        // Each container's dots are spread across columns with random distribution.
-        // Layer colors are shuffled within each round to avoid predictability.
-        // Stack assignment is randomized. Container dot counts vary.
-
-        // 1. Layer colors — shuffle within each round of numColors to avoid
-        //    consecutive same-color while keeping the order unpredictable.
+        // 1. Layer colors — shuffle within each round of numColors
         int[] layerColor = new int[totalContainers];
         int[] roundColors = new int[numColors];
         for (int round = 0; round < numCols; round++)
         {
             for (int c = 0; c < numColors; c++)
                 roundColors[c] = bal.ActiveColorMap[c];
-            // Fisher-Yates shuffle each round
             for (int i = numColors - 1; i > 0; i--)
             {
                 int j = Random.Range(0, i + 1);
@@ -159,9 +164,7 @@ public static class Logic
                 layerColor[round * numColors + c] = roundColors[c];
         }
 
-        // 2. Determine randomized dot count per container FIRST, then distribute.
-        //    Vary container count: base +/- up to 30%, minimum numCols (1 per column).
-        //    Total dots must not exceed MaxDotsPerColumn * numCols.
+        // 2. Randomized dot count per container
         int maxTotalDots = bal.MaxDotsPerColumn * numCols;
         int[] containerCounts = new int[totalContainers];
         int totalDots = 0;
@@ -169,25 +172,20 @@ public static class Logic
         {
             int variance = Mathf.Max(1, count * 3 / 10);
             int cc = count + Random.Range(-variance, variance + 1);
-            cc = Mathf.Max(numCols, cc); // at least 1 per column
-            // Cap so we don't exceed total capacity
+            cc = Mathf.Max(numCols, cc);
             if (totalDots + cc > maxTotalDots)
                 cc = Mathf.Max(numCols, maxTotalDots - totalDots);
             containerCounts[layer] = cc;
             totalDots += cc;
         }
 
-        // 3. Distribute each layer's dots across columns with randomized splits.
-        //    Each layer has containerCounts[layer] dots, minimum 1 per column.
-        //    Remaining dots assigned randomly, hard-capped per column.
+        // 3. Distribute dots across columns
         int[] layerSplit = new int[totalContainers * numCols];
-        int[] colTotal = new int[numCols]; // running total per column
+        int[] colTotal = new int[numCols];
         for (int layer = 0; layer < totalContainers; layer++)
         {
             int layerCount = containerCounts[layer];
             int assigned = 0;
-
-            // Start with 1 per column (if room)
             for (int c = 0; c < numCols; c++)
             {
                 if (colTotal[c] < bal.MaxDotsPerColumn && assigned < layerCount)
@@ -196,20 +194,16 @@ public static class Logic
                     assigned++;
                 }
             }
-
-            // Distribute remaining dots: build list of eligible columns, pick randomly
             int remaining = layerCount - assigned;
             while (remaining > 0)
             {
-                // Find columns with room
                 int eligible = 0;
                 for (int c = 0; c < numCols; c++)
                 {
                     if (colTotal[c] + layerSplit[layer * numCols + c] < bal.MaxDotsPerColumn)
                         eligible++;
                 }
-                if (eligible == 0) break; // no room anywhere — drop remaining dots
-
+                if (eligible == 0) break;
                 int pick = Random.Range(0, eligible);
                 int idx = 0;
                 for (int c = 0; c < numCols; c++)
@@ -226,14 +220,11 @@ public static class Logic
                     }
                 }
             }
-
-            // Update running totals
             for (int c = 0; c < numCols; c++)
                 colTotal[c] += layerSplit[layer * numCols + c];
         }
 
-        // 3. Build dot columns from layers (bottom-up)
-        //    d=0 is top (last collected), d=DotsPerColumn-1 is bottom (first collected)
+        // 4. Build dot columns (d=0 is top/last collected, d=count-1 is bottom/first collected)
         int[] colPos = new int[numCols];
         for (int c = 0; c < numCols; c++)
         {
@@ -241,7 +232,6 @@ public static class Logic
             gd.DotColumnCount[c] = 0;
             colPos[c] = 0;
         }
-
         for (int layer = 0; layer < totalContainers; layer++)
         {
             int color = layerColor[layer];
@@ -256,8 +246,6 @@ public static class Logic
                 }
             }
         }
-
-        // Set column counts from actual dot counts
         for (int c = 0; c < numCols; c++)
             gd.DotColumnCount[c] = colPos[c];
 
@@ -269,16 +257,12 @@ public static class Logic
             gd.TrackContainerBlocked[i] = false;
         }
 
-        // 4. Assign containers to stacks — randomized assignment
-        //    Shuffle the layer-to-stack mapping so containers aren't left-to-right
+        // 5. Assign containers to stacks — randomized
         for (int s = 0; s < numCols; s++)
             gd.StackSize[s] = 0;
-
-        // Build a shuffled stack assignment for each layer
         int[] stackAssign = new int[totalContainers];
         for (int layer = 0; layer < totalContainers; layer++)
             stackAssign[layer] = layer % numCols;
-        // Shuffle in groups: within each round of numCols, shuffle the stack indices
         for (int round = 0; round < numColors; round++)
         {
             int start = round * numCols;
@@ -291,8 +275,8 @@ public static class Logic
             }
         }
 
-        // Push containers (highest layer first so lowest layers end on top)
-        for (int layer = totalContainers - 1; layer >= 0; layer--)
+        // Push containers (lowest layer first so highest layers end on top)
+        for (int layer = 0; layer < totalContainers; layer++)
         {
             int s = stackAssign[layer];
             int idx = s * bal.MaxContainersPerStack + gd.StackSize[s];
@@ -300,9 +284,140 @@ public static class Logic
             gd.StackContainerCount[idx] = containerCounts[layer];
             gd.StackSize[s]++;
         }
+    }
 
-        // Mixed stacks: make some stack tops NOT match any exposed bottom dot
-        applyMixedStacks(gd, bal);
+    /// <summary>
+    /// Solvability check. Simulates parallel play with recycling.
+    /// Plays matching containers first, then non-matching to unblock stacks.
+    /// </summary>
+    static bool isSolvable(GameData gd, Balance bal)
+    {
+        int numCols = bal.NumDotColumns;
+        int numStacks = bal.NumContainerStacks;
+        int trackCap = bal.TrackStartCapacity;
+
+        int[] dotCount = new int[numCols];
+        Array.Copy(gd.DotColumnCount, dotCount, numCols);
+        int dotLen = numCols * bal.MaxDotsPerColumn;
+        int[] dotColor = new int[dotLen];
+        Array.Copy(gd.DotColor, dotColor, dotLen);
+
+        int stackLen = numStacks * bal.MaxContainersPerStack;
+        int[] stackSize = new int[numStacks];
+        int[] stackColor = new int[stackLen];
+        int[] stackCount = new int[stackLen];
+        Array.Copy(gd.StackSize, stackSize, numStacks);
+        Array.Copy(gd.StackContainerColor, stackColor, stackLen);
+        Array.Copy(gd.StackContainerCount, stackCount, stackLen);
+
+        int[] trackColor = new int[trackCap];
+        int[] trackCount = new int[trackCap];
+        int[] trackSource = new int[trackCap];
+        bool[] trackActive = new bool[trackCap];
+        int onTrack = 0;
+
+        int maxSteps = dotLen * 4;
+        int noProgressCount = 0;
+
+        for (int step = 0; step < maxSteps; step++)
+        {
+            bool anyDots = false;
+            for (int c = 0; c < numCols; c++)
+                if (dotCount[c] > 0) { anyDots = true; break; }
+            if (!anyDots) return true;
+
+            // Each track container collects one matching bottom dot
+            bool anyProgress = false;
+            for (int t = 0; t < trackCap; t++)
+            {
+                if (!trackActive[t]) continue;
+                for (int c = 0; c < numCols; c++)
+                {
+                    if (dotCount[c] <= 0) continue;
+                    int bottomIdx = c * bal.MaxDotsPerColumn + dotCount[c] - 1;
+                    if (dotColor[bottomIdx] == trackColor[t])
+                    {
+                        dotCount[c]--;
+                        trackCount[t]--;
+                        anyProgress = true;
+                        break;
+                    }
+                }
+
+                if (trackCount[t] <= 0)
+                {
+                    trackActive[t] = false;
+                    onTrack--;
+                    anyProgress = true;
+                }
+            }
+
+            // Fill track: prefer matching, then non-matching to unblock
+            while (onTrack < trackCap)
+            {
+                int bestStack = -1;
+                int bestScore = -1;
+                for (int s = 0; s < numStacks; s++)
+                {
+                    if (stackSize[s] <= 0) continue;
+                    int topIdx = s * bal.MaxContainersPerStack + stackSize[s] - 1;
+                    int color = stackColor[topIdx];
+
+                    bool dup = false;
+                    for (int t = 0; t < trackCap; t++)
+                    {
+                        if (trackActive[t] && trackColor[t] == color) { dup = true; break; }
+                    }
+                    if (dup) continue;
+
+                    int matchCount = 0;
+                    for (int c = 0; c < numCols; c++)
+                    {
+                        if (dotCount[c] <= 0) continue;
+                        int bottomIdx = c * bal.MaxDotsPerColumn + dotCount[c] - 1;
+                        if (dotColor[bottomIdx] == color) matchCount++;
+                    }
+                    // Score: matching > non-matching, more matches > fewer
+                    int score = matchCount > 0 ? 1000 + matchCount : stackSize[s];
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        bestStack = s;
+                    }
+                }
+
+                if (bestStack < 0) break; // no matching stack
+
+                // Add to track
+                int sIdx = bestStack * bal.MaxContainersPerStack + stackSize[bestStack] - 1;
+                stackSize[bestStack]--;
+                for (int t = 0; t < trackCap; t++)
+                {
+                    if (!trackActive[t])
+                    {
+                        trackColor[t] = stackColor[sIdx];
+                        trackCount[t] = stackCount[sIdx];
+                        trackSource[t] = bestStack;
+                        trackActive[t] = true;
+                        onTrack++;
+                        anyProgress = true;
+                        break;
+                    }
+                }
+            }
+
+            if (anyProgress)
+                noProgressCount = 0;
+            else
+                noProgressCount++;
+
+            // If no progress for a while, level is stuck
+            if (noProgressCount > 100) return false;
+        }
+
+        for (int c = 0; c < numCols; c++)
+            if (dotCount[c] > 0) return false;
+        return true;
     }
 
     /// <summary>
@@ -327,10 +442,10 @@ public static class Logic
             exposedColors[c] = gd.DotColor[bottomIdx];
         }
 
-        // Find stack top colors
+        // Find stack top colors (top = last pushed = StackSize-1)
         Span<int> stackTopIdx = stackalloc int[numStacks];
         for (int s = 0; s < numStacks; s++)
-            stackTopIdx[s] = s * bal.MaxContainersPerStack; // top = index 0
+            stackTopIdx[s] = s * bal.MaxContainersPerStack + gd.StackSize[s] - 1;
 
         // Collect colors NOT exposed at any bottom dot
         Span<int> mismatchColors = stackalloc int[bal.NumActiveColors];
@@ -572,39 +687,13 @@ public static class Logic
         {
             if (!gd.TrackContainerActive[i]) continue;
 
-            bool shouldRemove = false;
-            bool shouldRecycle = false;
-
-            // Container completed (count reached 0) — recycle back to stack
+            // Container completed (count reached 0) — remove from track
             if (gd.TrackContainerCount[i] <= 0)
-            {
-                shouldRemove = true;
-                shouldRecycle = true;
-            }
-
-            // Non-matching containers stay on the track — they orbit until
-            // a matching dot is exposed or the player uses a powerup.
-            // Only remove when count reaches 0 (fully collected).
-
-            if (shouldRemove)
             {
                 gd.TrackContainerActive[i] = false;
                 gd.TrackContainerCollecting[i] = false;
                 gd.TrackContainerBlocked[i] = false;
                 gd.OnTrackCount--;
-
-                // Recycle: push back onto source stack with fresh count
-                if (shouldRecycle && gd.TrackContainerColor[i] != WILDCARD_COLOR)
-                {
-                    int s = gd.TrackContainerSourceStack[i];
-                    if (gd.StackSize[s] < bal.MaxContainersPerStack)
-                    {
-                        int idx = s * bal.MaxContainersPerStack + gd.StackSize[s];
-                        gd.StackContainerColor[idx] = gd.TrackContainerColor[i];
-                        gd.StackContainerCount[idx] = bal.ContainerCount;
-                        gd.StackSize[s]++;
-                    }
-                }
             }
         }
     }
