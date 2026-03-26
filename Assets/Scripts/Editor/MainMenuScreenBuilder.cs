@@ -238,20 +238,16 @@ public static class MainMenuScreenBuilder
     {
         ensureFolders();
 
-        const int MAX_LEVELS = 30;
-        const int COLS       = 5;
-
         GameObject root = new GameObject("LevelSelectScreen");
         setupCanvas(root);
 
         createFullStretchImage(root, "Background", COL_BG);
         GameObject safeAreaLS = createSafeArea(root);
 
-        // ── Top bar (anchored to top of safe area, full width) ──────────────
+        // ── Top bar ─────────────────────────────────────────────────────────
         GameObject topBarLS = createAnchoredBar(safeAreaLS, "TopBar", true, 100f, 44f);
         topBarLS.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
 
-        // Gold pill (left side)
         GameObject goldPill = createRoundedPanel(topBarLS, "GoldPill", COL_PANEL, 100f, 330f);
         goldPill.GetComponent<LayoutElement>().flexibleWidth = 0f;
         HorizontalLayoutGroup gpHLG = goldPill.AddComponent<HorizontalLayoutGroup>();
@@ -270,7 +266,6 @@ public static class MainMenuScreenBuilder
         lsTitle.alignment = TextAlignmentOptions.Center;
         createFlexSpacer(topBarLS);
 
-        // Close button (right side)
         GameObject closeBtn = new GameObject("NavHome");
         closeBtn.transform.SetParent(topBarLS.transform, false);
         closeBtn.AddComponent<Image>().color = COL_PANEL;
@@ -283,102 +278,51 @@ public static class MainMenuScreenBuilder
         closeText.alignment = TextAlignmentOptions.Center;
         stretchFull(closeText.gameObject);
 
-        // ── Content container (between top bar and bottom) ──────────────────
-        GameObject container = new GameObject("Container");
-        container.transform.SetParent(safeAreaLS.transform, false);
-        RectTransform containerRT = container.AddComponent<RectTransform>();
-        containerRT.anchorMin = new Vector2(0f, 0f);
-        containerRT.anchorMax = new Vector2(1f, 1f);
-        containerRT.offsetMin = new Vector2(0f, 32f);
-        containerRT.offsetMax = new Vector2(0f, -200f);  // clear top bar (100+44+56 buffer)
+        // ── Scrollable level grid ───────────────────────────────────────────
+        GameObject scrollView = new GameObject("ScrollView");
+        scrollView.transform.SetParent(safeAreaLS.transform, false);
+        RectTransform scrollRT = scrollView.AddComponent<RectTransform>();
+        scrollRT.anchorMin = new Vector2(0f, 0f);
+        scrollRT.anchorMax = new Vector2(1f, 1f);
+        scrollRT.offsetMin = new Vector2(0f, 32f);
+        scrollRT.offsetMax = new Vector2(0f, -200f);
+        Image scrollBg = scrollView.AddComponent<Image>();
+        scrollBg.color = new Color(0, 0, 0, 0); // transparent — needed for ScrollRect
+        Mask scrollMask = scrollView.AddComponent<Mask>();
+        scrollMask.showMaskGraphic = false;
 
-        VerticalLayoutGroup vlgLS = container.AddComponent<VerticalLayoutGroup>();
-        vlgLS.childAlignment       = TextAnchor.UpperCenter;
-        vlgLS.spacing              = 0f;
-        vlgLS.padding              = new RectOffset(55, 55, 16, 32);
-        vlgLS.childControlWidth    = true;
-        vlgLS.childControlHeight   = true;
-        vlgLS.childForceExpandWidth  = true;
-        vlgLS.childForceExpandHeight = false;
+        // Content (grid inside scroll)
+        GameObject content = new GameObject("Content");
+        content.transform.SetParent(scrollView.transform, false);
+        RectTransform contentRT = content.AddComponent<RectTransform>();
+        contentRT.anchorMin = new Vector2(0f, 1f);
+        contentRT.anchorMax = new Vector2(1f, 1f);
+        contentRT.pivot     = new Vector2(0.5f, 1f);
+        contentRT.offsetMin = new Vector2(0f, 0f);
+        contentRT.offsetMax = new Vector2(0f, 0f);
 
-        // ── Chapter 1 ───────────────────────────────────────────────────────
-        createText(container, "Chapter1Label", "Chapter 1 — Intro",
-            30f, FontStyles.Normal, COL_TEXT_MUTED, 44f);
-        addSpacer(container, 12f);
-        GameObject grid1 = createGridContainer(container, "Grid1", COLS, 22f);
+        GridLayoutGroup glg = content.AddComponent<GridLayoutGroup>();
+        glg.constraint      = GridLayoutGroup.Constraint.FixedColumnCount;
+        glg.constraintCount = 5;
+        glg.cellSize        = new Vector2(166f, 160f);
+        glg.spacing         = new Vector2(22f, 22f);
+        glg.padding         = new RectOffset(55, 55, 16, 32);
+        glg.childAlignment  = TextAnchor.UpperLeft;
 
-        addSpacer(container, 36f);
-        // ── Chapter 2 ───────────────────────────────────────────────────────
-        createText(container, "Chapter2Label", "Chapter 2 — Strategy",
-            30f, FontStyles.Normal, COL_TEXT_MUTED, 44f);
-        addSpacer(container, 12f);
-        GameObject grid2 = createGridContainer(container, "Grid2", COLS, 22f);
+        ContentSizeFitter csf = content.AddComponent<ContentSizeFitter>();
+        csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        // ── Build level cells ───────────────────────────────────────────────
+        ScrollRect sr = scrollView.AddComponent<ScrollRect>();
+        sr.content    = contentRT;
+        sr.horizontal = false;
+        sr.vertical   = true;
+        sr.movementType       = ScrollRect.MovementType.Elastic;
+        sr.elasticity         = 0.1f;
+        sr.scrollSensitivity  = 30f;
+
+        // ── Wire references ─────────────────────────────────────────────────
         GUIRef guiRef = root.AddComponent<GUIRef>();
         guiRef.EditorAddText("Gold", goldTextLS);
-
-        for (int i = 0; i < MAX_LEVELS; i++)
-        {
-            int levelNum    = i + 1;
-            GameObject grid = (levelNum <= 15) ? grid1 : grid2;
-
-            GameObject cell = new GameObject($"LevelCell_{levelNum}");
-            cell.transform.SetParent(grid.transform, false);
-            Image cellBg = cell.AddComponent<Image>();
-            cellBg.sprite = loadSprite("level_cell_normal");
-            cellBg.color  = Color.white;
-            cellBg.type   = Image.Type.Sliced;
-            cell.GetComponent<RectTransform>().sizeDelta = new Vector2(0f, 178f);
-            cell.AddComponent<LayoutElement>().preferredHeight = 178f;
-            cell.AddComponent<Button>();
-
-            VerticalLayoutGroup cellVLG = cell.AddComponent<VerticalLayoutGroup>();
-            cellVLG.childAlignment       = TextAnchor.MiddleCenter;
-            cellVLG.padding              = new RectOffset(11, 11, 17, 17);
-            cellVLG.spacing              = 8f;
-            cellVLG.childControlWidth    = true;
-            cellVLG.childControlHeight   = false;
-            cellVLG.childForceExpandWidth  = true;
-            cellVLG.childForceExpandHeight = false;
-
-            // Lock icon
-            GameObject lockGO = new GameObject($"LevelLock_{levelNum}");
-            lockGO.transform.SetParent(cell.transform, false);
-            Image lockImg = lockGO.AddComponent<Image>();
-            lockImg.sprite = loadSprite("icon_lock");
-            lockImg.color = COL_TEXT_MUTED;
-            lockImg.preserveAspect = true;
-            lockGO.GetComponent<RectTransform>().sizeDelta = new Vector2(30f, 30f);
-            LayoutElement lockLE = lockGO.AddComponent<LayoutElement>();
-            lockLE.preferredHeight = 30f;
-            lockLE.preferredWidth = 30f;
-            lockLE.minWidth = 30f;
-            lockLE.flexibleWidth = 0f;
-            lockGO.SetActive(false);
-
-            // Level number
-            TMP_Text numText = createText(cell, $"LevelNum_{levelNum}",
-                levelNum.ToString(), 36f, FontStyles.Bold, COL_TEXT_PRIMARY, 50f);
-            numText.alignment = TextAlignmentOptions.Center;
-
-            // Stars row
-            GameObject starsRow = createHorizontalContainer(cell, $"StarsRow_{levelNum}", 6f, 28f);
-            starsRow.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
-            starsRow.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
-            Image s0 = createImageSlot(starsRow, $"LevelStar_{levelNum}_0", 25f, 25f, "star_filled");
-            Image s1 = createImageSlot(starsRow, $"LevelStar_{levelNum}_1", 25f, 25f, "star_empty");
-            Image s2 = createImageSlot(starsRow, $"LevelStar_{levelNum}_2", 25f, 25f, "star_empty");
-
-            guiRef.EditorAddGO($"LevelCell_{levelNum}",       cell);
-            guiRef.EditorAddText($"LevelNum_{levelNum}",      numText);
-            guiRef.EditorAddGO($"LevelLock_{levelNum}",       lockGO);
-            guiRef.EditorAddImage($"LevelCellBg_{levelNum}",  cellBg);
-            guiRef.EditorAddImage($"LevelStar_{levelNum}_0",  s0);
-            guiRef.EditorAddImage($"LevelStar_{levelNum}_1",  s1);
-            guiRef.EditorAddImage($"LevelStar_{levelNum}_2",  s2);
-        }
-
         guiRef.EditorAddButton("NavHome", backBtnComp);
 
         LevelSelectScreen lss = root.AddComponent<LevelSelectScreen>();

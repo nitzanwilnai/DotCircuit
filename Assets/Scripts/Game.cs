@@ -311,7 +311,7 @@ public class Game : Singleton<Game>
                 if (m_mainMenuScreen != null) m_mainMenuScreen.Show(m_metaData, m_gameInProgress);
                 break;
             case MENU_STATE.LEVEL_SELECT:
-                if (m_levelSelectScreen != null) m_levelSelectScreen.Show(m_metaData);
+                if (m_levelSelectScreen != null) m_levelSelectScreen.Show(m_metaData, m_balance.NumLevels);
                 break;
             case MENU_STATE.IN_GAME:
                 if (m_gameHUD != null) m_gameHUD.Show(m_gameData.CurrentLevel);

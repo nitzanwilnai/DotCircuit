@@ -34,6 +34,6 @@ public class MetaData
         CurrentLevel         = 1;
         HighestUnlockedLevel = 1;
         TotalGold            = 0;
-        LevelStars           = new int[200]; // supports up to 200 levels
+        LevelStars           = new int[1001]; // supports up to 1000 levels (1-indexed)
     }
 }
