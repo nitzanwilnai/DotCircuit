@@ -41,7 +41,7 @@ public class Balance
     public float StackTapRadius = 1.3f;
 
     // Level config
-    public int NumLevels = 30;
+    public int NumLevels = 1000;
 
     // Derived (one-time, for allocation)
     public int MaxContainersTotal;
@@ -146,34 +146,115 @@ public class Balance
             bal.ActiveColorMap[i] = allColors[i];
     }
 
+    // ── Difficulty curve ─────────────────────────────────────────────────────
+    //
+    // Levels 1-30: hand-tuned (original design).
+    // Levels 31-1000: formula-based, repeating a 10-level engagement block:
+    //   pos 0,1 = comfort  |  2,3 = challenge  |  4 = breather
+    //   5,6 = ramp         |  7 = spike         |  8 = breather  |  9 = challenge
+    //
+    // "Progression" (0.0-1.0) rises with level and controls baseline difficulty.
+    // Higher progression = smaller containers, more splits, more columns.
+
+    static float GetProgression(int level)
+    {
+        // 0.0 at level 31, approaches 1.0 around level 500, flat after
+        if (level <= 30) return 0f;
+        return Mathf.Clamp01((level - 30f) / 470f);
+    }
+
+    // Role within a 10-level block: 0=comfort 1=challenge 2=spike
+    static int GetBlockRole(int level)
+    {
+        if (level <= 30) return -1; // hand-tuned
+        int pos = (level - 1) % 10;
+        switch (pos)
+        {
+            case 0: case 1:             return 0; // comfort
+            case 4: case 8:             return 0; // breather (same as comfort)
+            case 2: case 3: case 9:     return 1; // challenge
+            case 5: case 6:             return 1; // ramp (same as challenge)
+            case 7:                     return 2; // spike
+            default:                    return 1;
+        }
+    }
+
     public static int GetNumDotColumns(int level)
     {
-        switch (level)
+        // Levels 1-30: original hand-tuned values
+        if (level <= 20) return 3;
+        if (level <= 30)
         {
-            case 21: case 23: case 26: case 27: case 30: return 4;
-            case 24: case 28: return 5;
-            default: return 3;
+            switch (level)
+            {
+                case 21: case 23: case 26: case 27: case 30: return 4;
+                case 24: case 28: return 5;
+                default: return 3;
+            }
         }
+
+        // Levels 31+: based on role and progression
+        int role = GetBlockRole(level);
+        float p = GetProgression(level);
+
+        if (role == 0) // comfort/breather
+            return p < 0.5f ? 3 : 4;
+        if (role == 2) // spike
+            return p < 0.3f ? 4 : 5;
+        // challenge/ramp
+        return p < 0.4f ? 3 : 4;
     }
 
     public static void GetContainerRange(int level, out int min, out int max, out float splitChance)
     {
-        if (level <= 5)       { min = 15; max = 30; splitChance = 0.0f; } // easy: big containers
-        else if (level <= 10) { min = 12; max = 25; splitChance = 0.1f; } // getting harder
-        else if (level <= 18) { min = 10; max = 22; splitChance = 0.2f; } // medium
-        else
+        // Levels 1-30: original hand-tuned values
+        if (level <= 5)       { min = 15; max = 30; splitChance = 0.0f; return; }
+        if (level <= 10)      { min = 12; max = 25; splitChance = 0.1f; return; }
+        if (level <= 18)      { min = 10; max = 22; splitChance = 0.2f; return; }
+        if (level <= 30)
         {
-            // Levels 19-30: varies with the difficulty curve
             switch (level)
             {
-                case 19: case 20:           min = 15; max = 30; splitChance = 0.1f; break; // comfort
-                case 22: case 25: case 29:  min = 12; max = 25; splitChance = 0.1f; break; // breather
+                case 19: case 20:           min = 15; max = 30; splitChance = 0.1f; return;
+                case 22: case 25: case 29:  min = 12; max = 25; splitChance = 0.1f; return;
                 case 21: case 23: case 26:
-                case 27: case 30:           min = 8;  max = 20; splitChance = 0.3f; break; // challenge
-                case 24: case 28:           min = 4;  max = 12; splitChance = 0.5f; break; // spike
-                default:                    min = 10; max = 22; splitChance = 0.2f; break;
+                case 27: case 30:           min = 8;  max = 20; splitChance = 0.3f; return;
+                case 24: case 28:           min = 4;  max = 12; splitChance = 0.5f; return;
+                default:                    min = 10; max = 22; splitChance = 0.2f; return;
             }
         }
+
+        // Levels 31+: formula-based
+        float p = GetProgression(level);
+        int role = GetBlockRole(level);
+
+        // Baseline shrinks with progression: min goes 12→4, max goes 28→14
+        int baseMin = (int)Mathf.Lerp(12f, 4f, p);
+        int baseMax = (int)Mathf.Lerp(28f, 14f, p);
+        float baseSplit = Mathf.Lerp(0.1f, 0.4f, p);
+
+        if (role == 0) // comfort/breather: wider range, less splitting
+        {
+            min = baseMin + 3;
+            max = baseMax + 4;
+            splitChance = Mathf.Max(0f, baseSplit - 0.1f);
+        }
+        else if (role == 2) // spike: tightest range, most splitting
+        {
+            min = Mathf.Max(4, baseMin - 2);
+            max = Mathf.Max(8, baseMax - 6);
+            splitChance = Mathf.Min(0.6f, baseSplit + 0.2f);
+        }
+        else // challenge/ramp
+        {
+            min = baseMin;
+            max = baseMax;
+            splitChance = baseSplit;
+        }
+
+        // Clamp to valid range
+        min = Mathf.Clamp(min, 4, 30);
+        max = Mathf.Clamp(max, min + 4, 30);
     }
 
     public static int GetNumActiveColors(int level)
