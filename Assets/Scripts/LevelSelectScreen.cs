@@ -131,16 +131,6 @@ public class LevelSelectScreen : MonoBehaviour
     // ─────────────────────────────────────────────────────────────────────────
     // Manual cell positioning (row/col from index)
     // ─────────────────────────────────────────────────────────────────────────
-    void positionCell(int index)
-    {
-        int row = index / COLS;
-        int col = index % COLS;
-        float x = PAD_LEFT + col * (CELL_W + SPACE_X);
-        float y = -(PAD_TOP + row * m_rowHeight);
-        m_cellRTs[index].anchoredPosition = new Vector2(x, y);
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
     // Scroll virtualization
     // ─────────────────────────────────────────────────────────────────────────
     void onScroll(Vector2 _)
