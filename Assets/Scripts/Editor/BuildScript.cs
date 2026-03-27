@@ -106,8 +106,8 @@ public static class BuildScript
         UnityEngine.Debug.Log("[BuildScript] Successfully uploaded to App Store Connect!");
     }
 
-    [MenuItem("DOD/Build/Android")]
-    public static void BuildAndroid()
+    [MenuItem("DOD/Build/Android (APK)")]
+    public static void BuildAndroidAPK()
     {
         PlayerSettings.productName = PRODUCT_NAME;
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, BUNDLE_ID);
@@ -116,9 +116,35 @@ public static class BuildScript
             ANDROID_BUILD_PATH, BuildTarget.Android, BuildOptions.None);
 
         if (report.summary.result == BuildResult.Succeeded)
-            UnityEngine.Debug.Log("[BuildScript] Android build succeeded: " + report.summary.outputPath);
+            UnityEngine.Debug.Log("[BuildScript] Android APK build succeeded: " + report.summary.outputPath);
         else
-            UnityEngine.Debug.LogError("[BuildScript] Android build failed: " + report.summary.result);
+            UnityEngine.Debug.LogError("[BuildScript] Android APK build failed: " + report.summary.result);
+    }
+
+    [MenuItem("DOD/Build/Android (AAB — Release)")]
+    public static void BuildAndroidAAB()
+    {
+        PlayerSettings.productName = PRODUCT_NAME;
+        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, BUNDLE_ID);
+
+        // AAB requires Android build system set to Gradle and buildAppBundle enabled
+        EditorUserBuildSettings.buildAppBundle = true;
+        EditorUserBuildSettings.androidBuildSystem = AndroidBuildSystem.Gradle;
+
+        string timestamp = System.DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
+        string buildDir = Path.GetFullPath(Path.Combine(Application.dataPath, "../../build"));
+        if (!Directory.Exists(buildDir)) Directory.CreateDirectory(buildDir);
+        string aabPath = Path.Combine(buildDir, $"DotCircuit_{timestamp}.aab");
+
+        UnityEngine.Debug.Log($"[BuildScript] Building Android AAB to: {aabPath}");
+
+        BuildReport report = BuildPipeline.BuildPlayer(scenes,
+            aabPath, BuildTarget.Android, BuildOptions.None);
+
+        if (report.summary.result == BuildResult.Succeeded)
+            UnityEngine.Debug.Log($"[BuildScript] Android AAB build succeeded: {report.summary.outputPath}");
+        else
+            UnityEngine.Debug.LogError($"[BuildScript] Android AAB build failed: {report.summary.result}");
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────
