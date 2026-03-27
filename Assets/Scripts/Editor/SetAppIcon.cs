@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using UnityEngine;
 using UnityEditor;
+using UnityEditor.Build;
 
 public static class SetAppIcon
 {
@@ -29,16 +30,16 @@ public static class SetAppIcon
         }
 
         // Set as default icon for all platforms
-        PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Unknown,
-            new Texture2D[] { icon });
+        PlayerSettings.SetIcons(NamedBuildTarget.Unknown,
+            new Texture2D[] { icon }, IconKind.Application);
 
         // iOS
-        PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.iOS,
-            new Texture2D[] { icon });
+        PlayerSettings.SetIcons(NamedBuildTarget.iOS,
+            new Texture2D[] { icon }, IconKind.Application);
 
         // Android
-        PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Android,
-            new Texture2D[] { icon });
+        PlayerSettings.SetIcons(NamedBuildTarget.Android,
+            new Texture2D[] { icon }, IconKind.Application);
 
         Debug.Log("[SetAppIcon] App icon set for all platforms");
     }

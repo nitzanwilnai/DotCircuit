@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using UnityEngine;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using System.Diagnostics;
 using System.IO;
@@ -22,7 +23,7 @@ public static class BuildScript
     public static void BuildIOS()
     {
         PlayerSettings.productName = PRODUCT_NAME;
-        PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.iOS, BUNDLE_ID);
+        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, BUNDLE_ID);
 
         BuildReport report = BuildPipeline.BuildPlayer(scenes,
             IOS_BUILD_PATH, BuildTarget.iOS, BuildOptions.None);
@@ -38,7 +39,7 @@ public static class BuildScript
     {
         // Step 1: Build Xcode project
         PlayerSettings.productName = PRODUCT_NAME;
-        PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.iOS, BUNDLE_ID);
+        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, BUNDLE_ID);
 
         UnityEngine.Debug.Log("[BuildScript] Step 1/3 — Building Xcode project...");
         BuildReport report = BuildPipeline.BuildPlayer(scenes,
@@ -109,7 +110,7 @@ public static class BuildScript
     public static void BuildAndroid()
     {
         PlayerSettings.productName = PRODUCT_NAME;
-        PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, BUNDLE_ID);
+        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, BUNDLE_ID);
 
         BuildReport report = BuildPipeline.BuildPlayer(scenes,
             ANDROID_BUILD_PATH, BuildTarget.Android, BuildOptions.None);
