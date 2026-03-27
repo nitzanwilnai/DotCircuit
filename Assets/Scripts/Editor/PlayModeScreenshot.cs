@@ -33,6 +33,13 @@ public static class PlayModeScreenshot
         WriteFlagAndEnter("all");
     }
 
+    [MenuItem("DOD/Screenshots/All Screens — iPhone 6.5 inch")]
+    public static void CaptureAllScreens65()
+    {
+        GameViewResolution.SetResolution(1284, 2778);
+        WriteFlagAndEnter("all");
+    }
+
     public static void CaptureGameplayScreenshots()
     {
         WriteFlagAndEnter("gameplay");
