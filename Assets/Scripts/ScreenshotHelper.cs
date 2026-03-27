@@ -121,6 +121,8 @@ public class ScreenshotHelper : MonoBehaviour
                         gd.TrackContainerActive[i] = true;
                         gd.TrackContainerCollecting[i] = false;
                         gd.TrackContainerBlocked[i] = false;
+                        gd.TrackContainerSourceStack[i] = s;
+                        gd.TrackContainerOriginalCount[i] = count;
                         gd.OnTrackCount++;
                         break;
                     }
@@ -269,6 +271,8 @@ public class ScreenshotHelper : MonoBehaviour
                         gd.TrackContainerActive[ci] = true;
                         gd.TrackContainerCollecting[ci] = false;
                         gd.TrackContainerBlocked[ci] = false;
+                        gd.TrackContainerSourceStack[ci] = s;
+                        gd.TrackContainerOriginalCount[ci] = count;
                         gd.OnTrackCount++;
                         break;
                     }
@@ -347,6 +351,8 @@ public class ScreenshotHelper : MonoBehaviour
                             gd.TrackContainerActive[ci] = true;
                             gd.TrackContainerCollecting[ci] = false;
                             gd.TrackContainerBlocked[ci] = false;
+                            gd.TrackContainerSourceStack[ci] = s;
+                            gd.TrackContainerOriginalCount[ci] = gd.StackContainerCount[topIdx + 1];
                             gd.OnTrackCount++;
                             break;
                         }

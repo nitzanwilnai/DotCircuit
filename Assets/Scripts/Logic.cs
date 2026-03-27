@@ -272,15 +272,21 @@ public static class Logic
         //    Same color always goes to the same stack (prevents dup-color on track),
         //    but which stack each color gets is randomized per level.
         //    Containers may split into 2 smaller ones on the same stack.
+        // Build color-to-stack mapping. When numColors >= numStacks, each stack
+        // gets a unique set of colors. When numColors < numStacks (e.g., 2 colors,
+        // 3 stacks), distribute layers round-robin across all stacks.
         int[] colorStack = new int[numColors];
-        for (int i = 0; i < numColors; i++)
-            colorStack[i] = i % numStacks;
-        for (int i = numColors - 1; i > 0; i--)
+        if (numColors >= numStacks)
         {
-            int j = Random.Range(0, i + 1);
-            int tmp = colorStack[i];
-            colorStack[i] = colorStack[j];
-            colorStack[j] = tmp;
+            for (int i = 0; i < numColors; i++)
+                colorStack[i] = i % numStacks;
+            for (int i = numColors - 1; i > 0; i--)
+            {
+                int j = Random.Range(0, i + 1);
+                int tmp = colorStack[i];
+                colorStack[i] = colorStack[j];
+                colorStack[j] = tmp;
+            }
         }
 
         for (int s = 0; s < numStacks; s++)
@@ -288,7 +294,10 @@ public static class Logic
 
         for (int layer = 0; layer < totalContainers; layer++)
         {
-            int s = colorStack[layer % numColors];
+            // When colors < stacks, use layer-based round-robin to fill all stacks
+            int s = numColors >= numStacks
+                ? colorStack[layer % numColors]
+                : layer % numStacks;
             int layerCount = containerCounts[layer];
             if (layerCount <= 0) continue;
 
