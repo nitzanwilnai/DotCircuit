@@ -413,6 +413,43 @@ public static class GameDataIO
 
 ---
 
+## Level Generation & Solvability (Lessons from Dot Circuit)
+
+When a game has procedurally generated levels, follow these patterns:
+
+### Deterministic Seeds
+- Seed `Random.InitState()` from a hash of the level number BEFORE any random calls (including color shuffles)
+- Place the seed in `Balance.InitLevel()`, not `Logic.StartGame()`, so both config and generation are deterministic
+- Use a multiplicative hash: `Random.InitState((int)((uint)level * 2654435761u))`
+- Same level number always produces the same layout — critical for difficulty tuning
+
+### Generate-With-Solution
+- Design levels so the solution is baked into the generation, not discovered after
+- If containers/pieces must be played in a specific order, arrange stacks/queues so that order is achievable
+- Same-color items that interfere with each other must be on the same stack (played sequentially, never simultaneously)
+- Use the same color permutation across all rounds to prevent cross-stack color conflicts
+
+### Solvability Validation
+- Write an **abstract solver** (no physics, no timing) that validates a generated level can be completed
+- The abstract solver should: collect one matching item per step, remove completed items, fill slots with matching-first strategy
+- Include a dup-color check: don't place two same-color items in parallel if they'll steal each other's targets
+- If the abstract solver fails, retry with a seed offset: `Random.InitState(hash(level * 50 + attempt))`
+- Keep retry count high enough (500) to handle edge cases with few colors
+
+### Container/Piece Recycling
+- When a container finishes, push it back to the **bottom** of its source stack (shift existing entries up)
+- Store `OriginalCount` when a container enters play, since its count decrements to 0 during use
+- Guard recycling against special items (powerups/wildcards) that have no source stack — use `sourceStack = -1`
+
+### Difficulty Curve at Scale (1000+ Levels)
+- Hand-tune the first 30 levels, then switch to formula-based generation
+- Use a "progression" value (0.0→1.0) that rises with level number and controls all difficulty levers
+- Repeat a 10-level engagement block: comfort → challenge → breather → spike → breather → challenge
+- Multiple levers are better than one: column count, piece size range, split chance, color count
+- Per-level settings go in `Balance.InitLevel()` via static methods like `GetContainerRange(level)`
+
+---
+
 ## Common Anti-Patterns to Flag
 
 | Anti-Pattern | DOD Correction |
