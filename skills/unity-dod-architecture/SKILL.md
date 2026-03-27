@@ -13,6 +13,10 @@ description: >
 
 # Data-Oriented Design for Games — Unity Architecture Skill
 
+> **Pipeline position: Step 5 of 9**
+> **Prerequisites:** GCD approved, game name selected, visual style defined (`unity-game-visuals`).
+> **Next step:** `unity-game-builder` to generate all C# code following this architecture.
+
 This skill encodes the architecture from *Data-Oriented Design for Games* by Nitzan Wilnai (Manning Publications, MEAP v8). When helping users build or review Unity projects using this book's approach, follow all patterns and terminology precisely.
 
 ---
