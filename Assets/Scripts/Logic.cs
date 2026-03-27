@@ -6,91 +6,181 @@ public static class Logic
     public const int WILDCARD_COLOR = -1;
 
     // ── Powerups ────────────────────────────────────────────────────────────
+    // Names kept as Bumper/Wildcard/Bomb for UI and IAP compatibility.
+    // Actual behavior: Instant Collect / Track Expand / Shuffle Stacks.
 
     /// <summary>
-    /// Bumper: eject the first active container from the track instantly.
-    /// Returns true if a container was removed.
+    /// Bumper (Instant Collect): the first actively collecting container
+    /// instantly finishes — all its remaining dots are consumed at once.
+    /// If no container is currently collecting, the first active container
+    /// on the track has all its matching bottom dots collected instantly.
+    /// Returns true if any dots were collected.
     /// </summary>
     public static bool UseBumper(GameData gd, Balance bal)
     {
+        // First: try to find a container that is currently collecting
         for (int i = 0; i < bal.MaxContainersTotal; i++)
         {
             if (!gd.TrackContainerActive[i]) continue;
-            gd.TrackContainerActive[i] = false;
-            gd.TrackContainerCollecting[i] = false;
-            gd.TrackContainerBlocked[i] = false;
-            gd.OnTrackCount--;
+            if (!gd.TrackContainerCollecting[i]) continue;
+            instantCollect(gd, bal, i);
+            return true;
+        }
+
+        // Fallback: find the first active container and collect what it can
+        for (int i = 0; i < bal.MaxContainersTotal; i++)
+        {
+            if (!gd.TrackContainerActive[i]) continue;
+            if (gd.TrackContainerCount[i] <= 0) continue;
+            instantCollect(gd, bal, i);
             return true;
         }
         return false;
     }
 
+    static void instantCollect(GameData gd, Balance bal, int trackIdx)
+    {
+        int color = gd.TrackContainerColor[trackIdx];
+        // Collect all matching bottom dots until count runs out
+        bool anyCollected = true;
+        while (gd.TrackContainerCount[trackIdx] > 0 && anyCollected)
+        {
+            anyCollected = false;
+            for (int c = 0; c < bal.NumDotColumns; c++)
+            {
+                if (gd.DotColumnCount[c] <= 0) continue;
+                if (gd.TrackContainerCount[trackIdx] <= 0) break;
+                int bottomIdx = c * bal.MaxDotsPerColumn + gd.DotColumnCount[c] - 1;
+                bool match = color == WILDCARD_COLOR || gd.DotColor[bottomIdx] == color;
+                if (match)
+                {
+                    gd.DotColumnCount[c]--;
+                    gd.TrackContainerCount[trackIdx]--;
+                    anyCollected = true;
+                }
+            }
+        }
+        gd.TrackContainerCollecting[trackIdx] = false;
+    }
+
     /// <summary>
-    /// Wildcard: deploy a special container that matches any color.
-    /// Count = Balance.ContainerCountMax. Color = WILDCARD_COLOR (-1).
-    /// Returns true if there was room on the track.
+    /// Wildcard (Track Expand): temporarily adds +1 track capacity and
+    /// auto-plays the best matching container from the stacks.
+    /// After that container finishes, capacity returns to normal
+    /// (handled in removeCompletedContainers via the BonusCapacity flag).
+    /// Returns true if a container was placed.
     /// </summary>
     public static bool UseWildcard(GameData gd, Balance bal)
     {
-        // If track is full, eject the oldest container to make room
-        if (gd.OnTrackCount >= gd.TrackCapacity)
-            UseBumper(gd, bal);
+        // Increase track capacity by 1
+        gd.TrackCapacity++;
+        gd.BonusTrackSlots++;
+
+        // Find best matching stack to auto-play
+        int bestStack = -1;
+        int bestScore = -1;
+        for (int s = 0; s < bal.NumContainerStacks; s++)
+        {
+            if (gd.StackSize[s] <= 0) continue;
+            int topIdx = s * bal.MaxContainersPerStack + gd.StackSize[s] - 1;
+            int color = gd.StackContainerColor[topIdx];
+
+            int matchCount = 0;
+            for (int c = 0; c < bal.NumDotColumns; c++)
+            {
+                if (gd.DotColumnCount[c] <= 0) continue;
+                int bottomIdx = c * bal.MaxDotsPerColumn + gd.DotColumnCount[c] - 1;
+                if (gd.DotColor[bottomIdx] == color) matchCount++;
+            }
+
+            int score = matchCount > 0 ? 1000 + matchCount : gd.StackSize[s];
+            if (score > bestScore)
+            {
+                bestScore = score;
+                bestStack = s;
+            }
+        }
+
+        if (bestStack < 0) return true; // capacity still increased even if no stack to play
+
+        // Pop from stack and place on track
+        int sTopIdx = bestStack * bal.MaxContainersPerStack + gd.StackSize[bestStack] - 1;
+        int sColor = gd.StackContainerColor[sTopIdx];
+        int sCount = gd.StackContainerCount[sTopIdx];
+        gd.StackSize[bestStack]--;
 
         for (int i = 0; i < bal.MaxContainersTotal; i++)
         {
             if (gd.TrackContainerActive[i]) continue;
-            gd.TrackContainerColor[i] = WILDCARD_COLOR;
-            gd.TrackContainerCount[i] = bal.ContainerCountMax;
-            gd.TrackContainerOriginalCount[i] = bal.ContainerCountMax;
+            gd.TrackContainerColor[i] = sColor;
+            gd.TrackContainerCount[i] = sCount;
+            gd.TrackContainerOriginalCount[i] = sCount;
             gd.TrackContainerProgress[i] = bal.ContainerEntryProgress;
             gd.TrackContainerPrevProgress[i] = bal.ContainerEntryProgress;
             gd.TrackContainerActive[i] = true;
             gd.TrackContainerCollecting[i] = false;
             gd.TrackContainerBlocked[i] = false;
-            gd.TrackContainerSourceStack[i] = -1; // wildcard has no source stack
+            gd.TrackContainerSourceStack[i] = bestStack;
             gd.OnTrackCount++;
-            return true;
+            break;
         }
-        return false;
+        return true;
     }
 
     /// <summary>
-    /// Bomb: destroy all bottom dots of a specific color across all columns.
-    /// Automatically picks the most common bottom-dot color.
-    /// Returns the number of dots destroyed.
+    /// Bomb (Shuffle Stacks): within each stack, reorders containers so
+    /// the ones matching current bottom dots float to the top.
+    /// Same containers, same stacks — just better ordering.
+    /// Returns the number of containers that were moved up.
     /// </summary>
     public static int UseBomb(GameData gd, Balance bal)
     {
-        // Find the most common bottom-dot color
-        int bestColor = -1;
-        int bestCount = 0;
-        for (int color = 0; color < 6; color++)
+        int moved = 0;
+        for (int s = 0; s < bal.NumContainerStacks; s++)
         {
-            int count = 0;
-            for (int c = 0; c < bal.NumDotColumns; c++)
+            if (gd.StackSize[s] <= 1) continue;
+            int baseIdx = s * bal.MaxContainersPerStack;
+            int size = gd.StackSize[s];
+
+            // Score each container: matching bottom dots = high priority
+            // Stable sort: matching containers bubble to top, order preserved within groups
+            for (int pass = 0; pass < size - 1; pass++)
             {
-                if (gd.DotColumnCount[c] <= 0) continue;
-                int bottomIdx = c * bal.MaxDotsPerColumn + gd.DotColumnCount[c] - 1;
-                if (gd.DotColor[bottomIdx] == color) count++;
+                for (int j = 0; j < size - 1 - pass; j++)
+                {
+                    int idxA = baseIdx + j;
+                    int idxB = baseIdx + j + 1;
+                    int scoreA = containerMatchScore(gd, bal, gd.StackContainerColor[idxA]);
+                    int scoreB = containerMatchScore(gd, bal, gd.StackContainerColor[idxB]);
+
+                    // Higher score should be on top (higher index)
+                    if (scoreA > scoreB)
+                    {
+                        // Swap
+                        int tmpColor = gd.StackContainerColor[idxA];
+                        int tmpCount = gd.StackContainerCount[idxA];
+                        gd.StackContainerColor[idxA] = gd.StackContainerColor[idxB];
+                        gd.StackContainerCount[idxA] = gd.StackContainerCount[idxB];
+                        gd.StackContainerColor[idxB] = tmpColor;
+                        gd.StackContainerCount[idxB] = tmpCount;
+                        moved++;
+                    }
+                }
             }
-            if (count > bestCount) { bestCount = count; bestColor = color; }
         }
+        return moved;
+    }
 
-        if (bestColor < 0) return 0;
-
-        // Remove all bottom dots of that color
-        int destroyed = 0;
+    static int containerMatchScore(GameData gd, Balance bal, int color)
+    {
+        int score = 0;
         for (int c = 0; c < bal.NumDotColumns; c++)
         {
             if (gd.DotColumnCount[c] <= 0) continue;
             int bottomIdx = c * bal.MaxDotsPerColumn + gd.DotColumnCount[c] - 1;
-            if (gd.DotColor[bottomIdx] == bestColor)
-            {
-                gd.DotColumnCount[c]--;
-                destroyed++;
-            }
+            if (gd.DotColor[bottomIdx] == color) score++;
         }
-        return destroyed;
+        return score;
     }
 
     // ── Core ────────────────────────────────────────────────────────────────
@@ -125,6 +215,7 @@ public static class Logic
         gd.GameState = GAME_STATE.PLAYING;
         gd.OnTrackCount = 0;
         gd.TrackCapacity = bal.TrackStartCapacity;
+        gd.BonusTrackSlots = 0;
         gd.InputTapStackIndex = -1;
         gd.InputRestart = false;
         gd.WinTimer = 0f;
@@ -552,6 +643,13 @@ public static class Logic
             gd.TrackContainerCollecting[i] = false;
             gd.TrackContainerBlocked[i] = false;
             gd.OnTrackCount--;
+
+            // If bonus track slots are active, shrink capacity back as containers finish
+            if (gd.BonusTrackSlots > 0)
+            {
+                gd.TrackCapacity--;
+                gd.BonusTrackSlots--;
+            }
         }
     }
 

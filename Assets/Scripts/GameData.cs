@@ -35,6 +35,7 @@ public class GameData
     public int[] TrackContainerOriginalCount; // count when first placed on track (for recycling)
     public int OnTrackCount;
     public int TrackCapacity;
+    public int BonusTrackSlots; // temporary extra slots from Track Expand powerup
 
     // Container stacks (flat: stack s, position p -> index s * ContainersPerStack + p)
     // p=0 is bottom of stack, p=StackSize[s]-1 is top (pushed first)

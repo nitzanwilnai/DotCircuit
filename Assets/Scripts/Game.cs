@@ -228,14 +228,11 @@ public class Game : Singleton<Game>
                     saveMetaData();
                 }
                 break;
-            case 2: // Bomb
+            case 2: // Bomb (Shuffle Stacks)
                 if (m_metaData.BombCount <= 0) return;
-                int destroyed = Logic.UseBomb(m_gameData, m_balance);
-                if (destroyed > 0)
-                {
-                    m_metaData.BombCount--;
-                    saveMetaData();
-                }
+                Logic.UseBomb(m_gameData, m_balance);
+                m_metaData.BombCount--;
+                saveMetaData();
                 break;
         }
     }
