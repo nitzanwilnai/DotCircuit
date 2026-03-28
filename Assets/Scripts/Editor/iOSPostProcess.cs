@@ -19,11 +19,27 @@ public static class iOSPostProcess
         // No encryption — skip the export compliance prompt on App Store Connect
         plist.root.SetBoolean("ITSAppUsesNonExemptEncryption", false);
 
+        // ATT usage description — required for the tracking prompt to appear
+        if (!plist.root.values.ContainsKey("NSUserTrackingUsageDescription"))
+        {
+            plist.root.SetString("NSUserTrackingUsageDescription",
+                "This identifier will be used to deliver personalized ads to you.");
+        }
+
         plist.WriteToFile(plistPath);
 
-        // Note: In-App Purchase does NOT need an entitlements file entry.
-        // It requires the capability enabled on the App ID in Apple Developer portal.
-        // Xcode with automatic signing will handle provisioning if the App ID is set up.
+        // ── Xcode project — add AppTrackingTransparency framework ─────
+        string projPath = PBXProject.GetPBXProjectPath(path);
+        PBXProject proj = new PBXProject();
+        proj.ReadFromFile(projPath);
+
+        string mainTarget = proj.GetUnityMainTargetGuid();
+        string frameworkTarget = proj.GetUnityFrameworkTargetGuid();
+
+        proj.AddFrameworkToProject(mainTarget, "AppTrackingTransparency.framework", true);
+        proj.AddFrameworkToProject(frameworkTarget, "AppTrackingTransparency.framework", true);
+
+        proj.WriteToFile(projPath);
     }
 }
 #endif

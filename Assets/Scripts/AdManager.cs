@@ -50,15 +50,32 @@ public static class AdManager
         if (s_initialized) return;
         s_initialized = true;
 
+#if UNITY_IOS && !UNITY_EDITOR
+        // Request ATT permission BEFORE initializing AdMob.
+        // This must happen first so the IDFA is available when ads load.
+        ATTHelper.RequestTracking(() =>
+        {
+            Debug.Log("[AdManager] ATT response received — initializing AdMob");
+            initAdMob();
+        });
+#else
+        initAdMob();
+#endif
+#else
+        Debug.Log("[AdManager] HAS_GOOGLE_ADS not defined — ads will simulate success");
+#endif
+    }
+
+#if HAS_GOOGLE_ADS
+    static void initAdMob()
+    {
         MobileAds.Initialize(status =>
         {
             Debug.Log("[AdManager] SDK initialized");
             LoadRewardedAd();
         });
-#else
-        Debug.Log("[AdManager] HAS_GOOGLE_ADS not defined — ads will simulate success");
-#endif
     }
+#endif
 
     public static void LoadRewardedAd()
     {
